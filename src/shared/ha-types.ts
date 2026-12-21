@@ -32,6 +32,18 @@ export interface LovelaceCardConfig {
 
 declare global {
   interface Window {
-    customCards?: { type: string; name: string; description: string; preview?: boolean }[];
+    customCards?: {
+      type: string;
+      name: string;
+      description: string;
+      preview?: boolean;
+      /** Cards to offer under "Add card" → "By entity" for this entity, or null for none. */
+      getEntitySuggestion?: (
+        hass: HomeAssistant,
+        entityId: string,
+      ) => { label?: string; config: { type: string; [key: string]: unknown } }
+        | { label?: string; config: { type: string; [key: string]: unknown } }[]
+        | null;
+    }[];
   }
 }

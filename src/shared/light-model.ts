@@ -85,7 +85,8 @@ export const buildLightModel = (
   const presetSelect = related.get("preset");
   const presetState = presetSelect ? hass.states[presetSelect] : undefined;
   let available: string[];
-  if (presetState) {
+  // A WLED light with no saved presets has an empty preset list: then its effects are the presets.
+  if (presetState && ((presetState.attributes.options as string[] | undefined) ?? []).length) {
     model.presetSelect = presetSelect;
     available = (presetState.attributes.options as string[] | undefined) ?? [];
     model.activePreset = available.includes(presetState.state) ? presetState.state : undefined;

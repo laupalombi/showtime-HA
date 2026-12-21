@@ -1,5 +1,12 @@
 import "./board/showtime-board-card";
 import "./setlist/showtime-setlist-card";
+import type { HomeAssistant } from "./shared/ha-types";
+import { buildLightModel } from "./shared/light-model";
+
+const light = (hass: HomeAssistant, entityId: string) => {
+  const stateObj = entityId.startsWith("light.") ? hass.states[entityId] : undefined;
+  return stateObj ? buildLightModel(hass, stateObj) : undefined;
+};
 
 window.customCards = window.customCards ?? [];
 window.customCards.push(
@@ -8,11 +15,25 @@ window.customCards.push(
     name: "Showtime Board",
     description: "Play a light live: presets, color keys, faders and quick actions.",
     preview: true,
+    // Any light: the board has color keys and brightness even without presets.
+    getEntitySuggestion: (hass, entityId) =>
+      light(hass, entityId)
+        ? [
+            { config: { type: "custom:showtime-board-card", entity: entityId } },
+            { label: "Small", config: { type: "custom:showtime-board-card", entity: entityId, size: "small" } },
+          ]
+        : null,
   },
   {
     type: "showtime-setlist-card",
     name: "Showtime Setlist",
     description: "Run a light show in order, one cue at a time, with a big Go button.",
     preview: true,
+    // Only lights with presets or effects: a cue is one of them.
+    getEntitySuggestion: (hass, entityId) =>
+      light(hass, entityId)?.presets.length
+        ? { config: { type: "custom:showtime-setlist-card", entity: entityId, cues: [] } }
+        : null,
   },
 );
+
