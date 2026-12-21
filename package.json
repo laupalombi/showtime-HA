@@ -1,6 +1,6 @@
 {
   "name": "showtime-ha",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Showtime Board and Showtime Setlist: Home Assistant dashboard cards for playing lights live.",
   "type": "module",
   "private": true,

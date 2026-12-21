@@ -49,7 +49,8 @@ export class ShowtimeSetlistCard extends ShowtimeBaseCard<SetlistConfig> {
 
   /** Size in a sections dashboard (12 columns per section). Users can still resize it. */
   getGridOptions() {
-    return { columns: 9, min_columns: 9, rows: "auto" };
+    // Fills the section; users can make it narrower, down to what still fits.
+    return { columns: 12, min_columns: 9, rows: "auto" };
   }
 
   private get cues(): Cue[] {

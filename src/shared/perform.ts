@@ -118,6 +118,8 @@ export const performStyles = css`
   .dot { width: 22px; height: 22px; border-radius: 99px; display: flex; align-items: center; justify-content: center; }
   .dot.bright { background: #ffd98c; color: #26221e; }
   .merged { display: none; }
+  /* A very narrow card cuts a long chip rather than overflowing. */
+  .chip { max-width: 100%; overflow: hidden; }
 
   .pager { display: flex; align-items: center; gap: 8px; }
   .pager span { flex: 1; text-align: center; font-size: 12px; font-weight: 600; }

@@ -109,10 +109,10 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
 
   /** Size in a sections dashboard (12 columns per section). Users can still resize it. */
   getGridOptions() {
-    // The large card is one column, so half a section is enough. The small one is a row and needs more.
+    // Fills the section; users can make it narrower, down to what still fits.
     return this.config?.size === "small"
-      ? { columns: 9, min_columns: 6, rows: "auto" }
-      : { columns: 6, min_columns: 6, rows: "auto" };
+      ? { columns: 12, min_columns: 9, rows: "auto" }
+      : { columns: 12, min_columns: 6, rows: "auto" };
   }
 
   setConfig(config: FxConfig): void {
@@ -567,6 +567,17 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
         .small .go { width: 78px; height: 78px; }
         .small .go .label { font-size: 13px; }
         .small .go .label.time { font-size: 16px; }
+      }
+      /* Half a narrow section. */
+      @container (max-width: 240px) {
+        .ring { width: 124px; height: 124px; }
+        .go { width: 112px; height: 112px; }
+        .go svg { width: 24px; height: 24px; }
+        .go .label { font-size: 16px; }
+        .go .label.time { font-size: 18px; }
+        .go .sub { font-size: 11px; }
+        h1 { font-size: 24px; line-height: 28px; }
+        .picker button { font-size: 11px; white-space: nowrap; }
       }
     `,
   ];

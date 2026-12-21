@@ -79,9 +79,10 @@ export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
 
   /** Size in a sections dashboard (12 columns per section). Users can still resize it. */
   getGridOptions() {
+    // Fills the section; users can make it narrower, down to what still fits.
     return this.config?.size === "small"
-      ? { columns: 6, min_columns: 6, rows: "auto" }
-      : { columns: 9, min_columns: 9, rows: "auto" };
+      ? { columns: 12, min_columns: 6, rows: "auto" }
+      : { columns: 12, min_columns: 9, rows: "auto" };
   }
 
   private get model(): LightModel | undefined {

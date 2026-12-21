@@ -153,8 +153,14 @@ Designs: the Showtime FX artboards on the canvas (dark, light, small, configurat
   - `cooldown` (seconds, default off): counted from when it turned off, so every screen agrees.
   - `ready_sensor`: a binary sensor. While it is off the card shows Heating up and Start is disabled.
 - Glow colors (`glow`): fog, fire, bubbles, snow, confetti. Snow's card glow is pale blue: white vanished on the light card.
-- Sizes: button 164 px in a 180 px ring (phone 146/160), small 86/96. Default width 6 of 12 columns
-  (small: 9, min 6, because its title is cut off at 6).
+- Sizes: button 164 px in a 180 px ring (phone 146/160, under 240 px 112/124), small 86/96.
 - Limits: the screen that started a tap run stops it. If that screen closes mid-run, the maximum run time on any other
   open screen stops it; with no screen open, nothing does. The editor warns when the maximum is off.
 - "By entity" suggests it, large and small, for the device domains above except lights.
+
+
+## Widths (all cards)
+
+Every card fills its section by default (12 of 12 columns), so there is no blank space beside it.
+Narrowest width a user can drag it to: Board and Setlist 9, small Board 6, FX 6, small FX 9.
+Sections are 320 to 500 px wide; every card was checked from its narrowest width up to 500 px.
