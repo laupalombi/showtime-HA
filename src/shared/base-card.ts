@@ -14,9 +14,11 @@ export interface BaseConfig extends LovelaceCardConfig {
 export abstract class ShowtimeBaseCard<C extends BaseConfig> extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() protected config?: C;
+  /** What the card's entity is, for its error messages. */
+  protected entityNoun = "light";
 
   setConfig(config: C): void {
-    if (!config.entity) throw new Error("Choose a light");
+    if (!config.entity) throw new Error(`Choose a ${this.entityNoun}`);
     this.config = config;
   }
 
@@ -43,7 +45,7 @@ export abstract class ShowtimeBaseCard<C extends BaseConfig> extends LitElement 
     if (!this.config || !this.hass) return nothing;
     const stateObj = this.stateObj;
     if (!stateObj) {
-      return html`<ha-card><div class="missing">Light not found: ${this.config.entity}</div></ha-card>`;
+      return html`<ha-card><div class="missing">Not found: ${this.config.entity}</div></ha-card>`;
     }
     const colors = this.glowColors();
     const dark = this.hasAttribute("dark");

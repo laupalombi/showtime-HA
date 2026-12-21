@@ -1,5 +1,6 @@
 import { css, html, nothing, type TemplateResult } from "lit";
-import { customElement, state } from "lit/decorators.js";
+import { defineOnce } from "../shared/define";
+import { state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { colorsForName, type Triad } from "../shared/colors";
 import { ShowtimeEditorBase } from "../shared/editor-base";
@@ -24,7 +25,7 @@ const HELPER_HELP =
 
 const orbBackground = (c: Triad) => `linear-gradient(135deg, ${c[0]}, ${c[1]}, ${c[2]})`;
 
-@customElement("showtime-setlist-editor")
+@defineOnce("showtime-setlist-editor")
 export class ShowtimeSetlistEditor extends ShowtimeEditorBase<SetlistConfig> {
   /** The cue whose settings are open. */
   @state() private _open?: number;

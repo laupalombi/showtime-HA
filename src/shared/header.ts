@@ -8,8 +8,15 @@ const MDI_POWER = "M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,
 export const icon = (path: string, size = 24): TemplateResult =>
   html`<svg viewBox="0 0 24 24" width=${size} height=${size} aria-hidden="true">${svg`<path d=${path} fill="currentColor"></path>`}</svg>`;
 
-/** Icon tile, light name and power button: the top row of both cards. */
-export const renderHeader = (hass: HomeAssistant, stateObj: HassEntity): TemplateResult => {
+export interface HeaderOptions {
+  /** Icon in the tile. Default: an LED strip. */
+  icon?: string;
+  /** What sits on the right. Default: the light's power button. */
+  end?: TemplateResult;
+}
+
+/** Icon tile, device name and power button: the top row of every card. */
+export const renderHeader = (hass: HomeAssistant, stateObj: HassEntity, options: HeaderOptions = {}): TemplateResult => {
   const on = stateObj.state === "on";
   const name = (stateObj.attributes.friendly_name as string | undefined) ?? stateObj.entity_id;
   const toggle = () =>
@@ -34,12 +41,13 @@ export const renderHeader = (hass: HomeAssistant, stateObj: HassEntity): Templat
   return html`
     <div class="header">
       <button class="identity" @click=${open} aria-label="${name}: ${toDevice ? "open device" : "more info"}">
-        <span class="tile">${icon(MDI_LED_STRIP, 20)}</span>
+        <span class="tile">${icon(options.icon ?? MDI_LED_STRIP, 20)}</span>
         <span class="name">${name}</span>
       </button>
-      <button class="power" aria-label="Power" aria-pressed=${on ? "true" : "false"} @click=${toggle}>
+      ${options.end ??
+      html`<button class="power" aria-label="Power" aria-pressed=${on ? "true" : "false"} @click=${toggle}>
         ${icon(MDI_POWER)}
-      </button>
+      </button>`}
     </div>
   `;
 };

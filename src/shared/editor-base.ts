@@ -46,24 +46,28 @@ export abstract class ShowtimeEditorBase<C extends EditableConfig> extends LitEl
   /* Light and title */
 
   protected _renderLight(titleHelp: string): TemplateResult {
+    return this._renderEntity(titleHelp, "Light", ["light"]);
+  }
+
+  /** The entity picker and the title field. */
+  protected _renderEntity(titleHelp: string, label: string, domains: string[], entityHelp?: string): TemplateResult {
     const config = this._config!;
     const form = customElements.get("ha-form")
       ? html`<ha-form
           .hass=${this.hass}
           .data=${{ entity: config.entity, title: config.title ?? "" }}
           .schema=${[
-            { name: "entity", required: true, selector: { entity: { domain: "light" } } },
+            { name: "entity", required: true, selector: { entity: { domain: domains } } },
             { name: "title", selector: { text: {} } },
           ]}
-          .computeLabel=${(s: { name: string }) => (s.name === "entity" ? "Light" : "Title")}
-          .computeHelper=${(s: { name: string }) =>
-            s.name === "title" ? titleHelp : undefined}
+          .computeLabel=${(s: { name: string }) => (s.name === "entity" ? label : "Title")}
+          .computeHelper=${(s: { name: string }) => (s.name === "title" ? titleHelp : entityHelp)}
           @value-changed=${(ev: CustomEvent<{ value: { entity?: string; title?: string } }>) => {
             const { entity, title } = ev.detail.value;
             this._update({ entity: entity ?? "", title: title || undefined } as Partial<C>);
           }}
         ></ha-form>`
-      : this._renderFallbackFields(titleHelp);
+      : this._renderFallbackFields(titleHelp, label, domains);
     return html`
       <section>
         ${form}
@@ -72,12 +76,12 @@ export abstract class ShowtimeEditorBase<C extends EditableConfig> extends LitEl
   }
 
   /** Plain fields, for when the dashboard's own form isn't loaded (the local test page). */
-  protected _renderFallbackFields(titleHelp: string): TemplateResult {
+  protected _renderFallbackFields(titleHelp: string, label = "Light", domains = ["light"]): TemplateResult {
     const config = this._config!;
-    const lights = Object.keys(this.hass!.states).filter((id) => id.startsWith("light."));
+    const lights = Object.keys(this.hass!.states).filter((id) => domains.includes(id.split(".")[0]));
     return html`
       <label class="field">
-        <span>Light</span>
+        <span>${label}</span>
         <select @change=${(ev: Event) => this._update({ entity: (ev.target as HTMLSelectElement).value } as Partial<C>)}>
           ${lights.map(
             (id) => html`<option value=${id} ?selected=${id === config.entity}>

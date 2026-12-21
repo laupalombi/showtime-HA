@@ -35,6 +35,16 @@ or moves on after a number of seconds. **Stop** holds the show on the live cue.
 To keep the live cue the same on every screen, give the card a number helper: select **Create a
 helper** in the card editor. Without one, each screen keeps its own live cue.
 
+### Showtime FX
+
+One big button for a special effect: fog, flame jets, bubbles, snow or confetti. It works with any switch,
+button or script. Tap runs it for a set time with a countdown ring, hold keeps it going while you press.
+For safety it can ask you to arm it first, stop after a maximum run time, wait a cooldown before the next
+run, and wait for a ready sensor, such as a fog machine that has heated up.
+
+The screen that starts a run stops it. If that screen closes, any other screen showing the card stops it
+at the maximum run time. Keep the maximum on for machines that must not run unattended.
+
 ### Lights
 
 - **WLED:** presets, speed and intensity, through Home Assistant's WLED integration.

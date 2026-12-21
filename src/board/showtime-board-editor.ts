@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from "lit";
-import { customElement } from "lit/decorators.js";
+import { defineOnce } from "../shared/define";
 import { repeat } from "lit/directives/repeat.js";
 import type { Triad } from "../shared/colors";
 import { ShowtimeEditorBase, sameList } from "../shared/editor-base";
@@ -42,7 +42,7 @@ const fullOrder = <T extends string>(order: readonly T[], all: readonly T[]): T[
   ...all.filter((x) => !order.includes(x)),
 ];
 
-@customElement("showtime-board-editor")
+@defineOnce("showtime-board-editor")
 export class ShowtimeBoardEditor extends ShowtimeEditorBase<BoardConfig> {
   static styles = [ShowtimeEditorBase.editorStyles];
 

@@ -1,5 +1,7 @@
 import "./board/showtime-board-card";
 import "./setlist/showtime-setlist-card";
+import "./fx/showtime-fx-card";
+import { FX_DOMAINS } from "./fx/fx";
 import type { HomeAssistant } from "./shared/ha-types";
 import { buildLightModel } from "./shared/light-model";
 
@@ -9,7 +11,12 @@ const light = (hass: HomeAssistant, entityId: string) => {
 };
 
 window.customCards = window.customCards ?? [];
-window.customCards.push(
+const cardList = window.customCards;
+// Another copy of this bundle may have listed some cards already: add only the missing ones.
+const addCards = (...entries: NonNullable<Window["customCards"]>) => {
+  for (const entry of entries) if (!cardList.some((c) => c.type === entry.type)) cardList.push(entry);
+};
+addCards(
   {
     type: "showtime-board-card",
     name: "Showtime Board",
@@ -34,6 +41,21 @@ window.customCards.push(
       light(hass, entityId)?.presets.length
         ? { config: { type: "custom:showtime-setlist-card", entity: entityId, cues: [] } }
         : null,
+  },
+  {
+    type: "showtime-fx-card",
+    name: "Showtime FX",
+    description: "One big button for a special effect: fog, flames, bubbles, snow or confetti.",
+    preview: true,
+    // Switches and buttons, not lights: a light has its own cards.
+    getEntitySuggestion: (hass, entityId) => {
+      const domain = entityId.split(".")[0];
+      if (domain === "light" || !FX_DOMAINS.includes(domain) || !hass.states[entityId]) return null;
+      return [
+        { config: { type: "custom:showtime-fx-card", entity: entityId } },
+        { label: "Small", config: { type: "custom:showtime-fx-card", entity: entityId, size: "small" } },
+      ];
+    },
   },
 );
 

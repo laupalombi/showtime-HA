@@ -1,12 +1,13 @@
 import { css, html, LitElement } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { defineOnce } from "./define";
+import { property, state } from "lit/decorators.js";
 import { icon } from "./header";
 
 /**
  * Tall pill fader from the design. Drag, tap, or use the arrow keys.
  * Fires `value-changed` with `{ value }` (0–100) when the value is let go.
  */
-@customElement("showtime-fader")
+@defineOnce("showtime-fader")
 export class ShowtimeFader extends LitElement {
   @property() label = "";
   @property() icon = "";

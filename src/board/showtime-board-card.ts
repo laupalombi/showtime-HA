@@ -1,5 +1,6 @@
 import { css, html, nothing, type TemplateResult } from "lit";
-import { customElement, query, state } from "lit/decorators.js";
+import { defineOnce } from "../shared/define";
+import { query, state } from "lit/decorators.js";
 import { type BaseConfig, ShowtimeBaseCard } from "../shared/base-card";
 import { COLOR_KEYS, hexToRgb, nearestColorKey, rgbToHex, type Triad } from "../shared/colors";
 import "../shared/fader";
@@ -57,7 +58,7 @@ const ALL_ACTIONS: BoardAction[] = ["blackout", "flash", "default", "next", "ran
 const ALL_CHIPS: BoardChip[] = ["preset", "color", "brightness"];
 
 
-@customElement("showtime-board-card")
+@defineOnce("showtime-board-card")
 export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
   @state() private _page?: number;
   private _live = new BlackoutFlash(this);

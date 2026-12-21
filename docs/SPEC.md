@@ -126,3 +126,35 @@ Config editor:
 cue: { name, preset, fade?: seconds (0|0.5|1|3), next_after?: seconds (absent = wait for Go),
        overrides?: { brightness?, color?, speed?, intensity? } }
 Live cue index: `live_cue_helper` (input_number) in the card config.
+
+
+## Showtime FX (as built)
+
+`custom:showtime-fx-card`. One big button for a special effect: fog, flame jets, bubbles, snow, confetti.
+Designs: the Showtime FX artboards on the canvas (dark, light, small, configuration, tap only, small configuration, phone).
+
+- Device: any switch, input_boolean, light, fan, siren, script, button or input_button. Turned on with
+  `homeassistant.turn_on` (`script.turn_on` for scripts, `press` for buttons) and off with `homeassistant.turn_off`.
+  Buttons have no off: their run is only the countdown on the card.
+- Header: glow icon, device name (opens the device page, like the other cards) and a status pill instead of the
+  power button: Ready, Armed, Disarmed, Running, Heating up, Cooling down, Unavailable.
+- Title: `title`, or the device name. Chips: what tap and hold do, the maximum (tap only and hold only) and the cooldown.
+- Start modes (`start_mode`):
+  - `tap_hold` (default): a press shorter than 0.4 s runs it for the picked run time, counted from the press.
+    A longer press runs it until release.
+  - `tap`: tap starts, tap again stops.
+  - `hold`: runs while pressed.
+- Run times (`run_times`, up to 4, default 3, 8, 15, 30 s; `default_run_time`): a picker under the button on the
+  large card, tap and hold only. The small card uses the default only.
+- While running, the ring around the button fills and the button shows the seconds left. Tapping it stops.
+- Safety:
+  - `arm`: an Arm button first. It stays armed for 30 s. On the small card the button itself arms.
+  - `max_run_time` (default 30, 0 = off): every open screen turns it off once it has run this long, wherever it started.
+  - `cooldown` (seconds, default off): counted from when it turned off, so every screen agrees.
+  - `ready_sensor`: a binary sensor. While it is off the card shows Heating up and Start is disabled.
+- Glow colors (`glow`): fog, fire, bubbles, snow, confetti. Snow's card glow is pale blue: white vanished on the light card.
+- Sizes: button 164 px in a 180 px ring (phone 146/160), small 86/96. Default width 6 of 12 columns
+  (small: 9, min 6, because its title is cut off at 6).
+- Limits: the screen that started a tap run stops it. If that screen closes mid-run, the maximum run time on any other
+  open screen stops it; with no screen open, nothing does. The editor warns when the maximum is off.
+- "By entity" suggests it, large and small, for the device domains above except lights.

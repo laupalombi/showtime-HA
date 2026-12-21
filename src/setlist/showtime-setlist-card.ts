@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
-import { customElement, state } from "lit/decorators.js";
+import { defineOnce } from "../shared/define";
+import { state } from "lit/decorators.js";
 import { ShowtimeBaseCard } from "../shared/base-card";
 import { colorsForName, nearestColorKey, rgbToHex, type Triad } from "../shared/colors";
 import type { HassEntity } from "../shared/ha-types";
@@ -18,7 +19,7 @@ const GREY: Triad = ["#3a3a3a", "#2a2a2a", "#3a3a3a"];
 /** What Go does next: play a cue, or end the show. */
 type Step = { kind: "cue"; index: number } | { kind: "preset"; preset: string } | { kind: "off" } | { kind: "none" };
 
-@customElement("showtime-setlist-card")
+@defineOnce("showtime-setlist-card")
 export class ShowtimeSetlistCard extends ShowtimeBaseCard<SetlistConfig> {
   /** The live cue when there is no helper: kept by this screen only. Negative means stopped. */
   @state() private _localLive = 0;

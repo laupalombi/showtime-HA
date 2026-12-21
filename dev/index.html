@@ -43,6 +43,15 @@
     "light.hue_play": { entity_id: "light.hue_play", state: "on", attributes: {
       friendly_name: "Hue Play", brightness: 140, rgb_color: [3, 169, 244], effect: "off",
       supported_color_modes: ["xy", "color_temp"], effect_list: ["off", "candle", "fire", "prism", "sparkle", "opal", "glisten"] } },
+    // Special effects for Showtime FX.
+    "switch.fog_machine": { entity_id: "switch.fog_machine", state: "off", last_changed: "2026-01-01T00:00:00Z",
+      attributes: { friendly_name: "Fog machine" } },
+    "binary_sensor.fog_machine_ready": { entity_id: "binary_sensor.fog_machine_ready", state: "on",
+      attributes: { friendly_name: "Fog machine heated" } },
+    "switch.bubble_machine": { entity_id: "switch.bubble_machine", state: "off", last_changed: "2026-01-01T00:00:00Z",
+      attributes: { friendly_name: "Bubble machine" } },
+    "switch.flame_jets": { entity_id: "switch.flame_jets", state: "off", last_changed: "2026-01-01T00:00:00Z",
+      attributes: { friendly_name: "Flame jets" } },
   };
   const entities = {
     "light.porch": { entity_id: "light.porch", device_id: "wled", platform: "wled" },
@@ -78,6 +87,14 @@
       setState("light.porch", { state: "on" });
     }
     if (domain === "number" || domain === "input_number") setState(id, { state: String(data.value) });
+    if (domain === "homeassistant" || domain === "switch") {
+      const on = service === "turn_on" || (service === "toggle" && states[id].state !== "on");
+      // Like Home Assistant, the new state arrives a moment later.
+      setTimeout(() => {
+        setState(id, { state: on ? "on" : "off", last_changed: new Date().toISOString() });
+        publish();
+      }, 300);
+    }
     publish();
   };
 
@@ -109,11 +126,23 @@
          { preset: "Aurora", fade: 3 }, { preset: "Red strobe", fade: 0, next_after: 5 }, { preset: "Rainbow chase" },
          { preset: "Fireplace", fade: 3 }, { preset: "Ocean", next_after: 30 }, { preset: "Twinkle" }] }],
     [{ type: "custom:showtime-setlist-card", entity: "light.porch", cues: [] }],
+    [{ type: "custom:showtime-fx-card", entity: "switch.fog_machine", title: "Graveyard fog", glow: "fog",
+       ready_sensor: "binary_sensor.fog_machine_ready" }],
+    [{ type: "custom:showtime-fx-card", entity: "switch.bubble_machine", title: "Bubble storm", glow: "bubbles", start_mode: "hold" }],
+    [{ type: "custom:showtime-fx-card", entity: "switch.flame_jets", title: "Dragon breath", glow: "fire", arm: true,
+       run_times: [2], cooldown: 10 }],
+    [{ type: "custom:showtime-fx-card", entity: "switch.fog_machine", title: "Graveyard fog", size: "small" }],
+    [{ type: "custom:showtime-fx-card", entity: "switch.flame_jets", title: "Dragon breath", glow: "fire", arm: true,
+       size: "small", run_times: [2], cooldown: 10 }],
+    [{ type: "custom:showtime-fx-card", entity: "switch.fog_machine", title: "Graveyard fog" }, "phone"],
   ];
+  // ?fx shows only the Showtime FX cards.
+  const fxOnly = new URLSearchParams(location.search).has("fx");
   for (const [config, cls] of configs) {
     const el = document.createElement(config.type.replace("custom:", ""));
     el.setConfig(config);
     if (cls) el.className = cls;
+    if (fxOnly && !config.type.includes("fx")) el.style.display = "none";
     cards.push(el);
     document.getElementById("cards").append(el);
   }
@@ -141,6 +170,23 @@
   });
   cards.push(setlistEditor);
   cards[setlistIndex].after(setlistEditor);
+  if (fxOnly) { editor.style.display = "none"; setlistEditor.style.display = "none"; }
+
+  // And one for the first FX card.
+  const fxIndex = configs.findIndex(([c]) => c.type.includes("fx"));
+  const fxEditor = document.createElement("showtime-fx-editor");
+  fxEditor.className = "editor";
+  fxEditor.setConfig(configs[fxIndex][0]);
+  fxEditor.addEventListener("config-changed", (ev) => {
+    log(`config ${JSON.stringify(ev.detail.config)}`);
+    try { cards[fxIndex].setConfig(ev.detail.config); } catch (e) { log(String(e)); }
+    fxEditor.setConfig(ev.detail.config);
+  });
+  cards.push(fxEditor);
+  cards[fxIndex].before(fxEditor);
+
+  // Toggle the fog machine's ready sensor from the console: window.fogReady(false).
+  window.fogReady = (on) => { setState("binary_sensor.fog_machine_ready", { state: on ? "on" : "off" }); publish(); };
   publish();
 </script>
 </body>
