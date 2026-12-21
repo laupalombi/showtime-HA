@@ -20,7 +20,7 @@ const FADES: [number, string][] = [
   [3, "3 s"],
 ];
 const HELPER_HELP =
-  "An input_number helper keeps the live cue the same on every screen. Give it a minimum of 0, a maximum of at least the number of cues and a step of 1. Without one, each screen keeps its own live cue.";
+  "A number helper keeps the live cue the same on every screen. Without one, each screen keeps its own live cue.";
 
 const orbBackground = (c: Triad) => `linear-gradient(135deg, ${c[0]}, ${c[1]}, ${c[2]})`;
 
@@ -28,6 +28,8 @@ const orbBackground = (c: Triad) => `linear-gradient(135deg, ${c[0]}, ${c[1]}, $
 export class ShowtimeSetlistEditor extends ShowtimeEditorBase<SetlistConfig> {
   /** The cue whose settings are open. */
   @state() private _open?: number;
+  @state() private _creating = false;
+  @state() private _createError?: string;
 
   private get _model(): LightModel | undefined {
     const stateObj = this._config && this.hass?.states[this._config.entity];
@@ -78,6 +80,8 @@ export class ShowtimeSetlistEditor extends ShowtimeEditorBase<SetlistConfig> {
     const helper = this._config!.live_cue_helper;
     const max = helper ? Number(this.hass!.states[helper]?.attributes.max) : NaN;
     const tooSmall = Number.isFinite(max) && max < this._cues.length;
+    const min = helper ? Number(this.hass!.states[helper]?.attributes.min) : NaN;
+    const noStop = Number.isFinite(min) && min > -this._cues.length;
     const field = customElements.get("ha-form")
       ? html`<ha-form
           .hass=${this.hass}
@@ -100,18 +104,59 @@ export class ShowtimeSetlistEditor extends ShowtimeEditorBase<SetlistConfig> {
           </select>
           <small>${HELPER_HELP}</small>
         </label>`;
+    const canCreate = !helper && this.hass!.user?.is_admin;
     return html`
       <section>
         ${field}
+        ${canCreate
+          ? html`<button class="add" ?disabled=${this._creating} @click=${this._createHelper}>
+              ${icon(MDI_PLUS, 20)}${this._creating ? "Creating…" : "Create a helper"}
+            </button>`
+          : nothing}
+        ${this._createError ? html`<p class="warning">${this._createError}</p>` : nothing}
         ${tooSmall
           ? html`<p class="warning">
               This helper only goes up to ${max}, but the setlist has ${this._cues.length} cues. Raise its maximum
               in the helper's settings.
             </p>`
           : nothing}
+        ${noStop
+          ? html`<p class="warning">
+              Stop only works on the screen where you press it, because this helper doesn't go below 0. To share
+              it with every screen, set the helper's minimum to -${Math.max(this._cues.length, 100)}.
+            </p>`
+          : nothing}
       </section>
     `;
   }
+
+  /**
+   * Creates the number helper with the settings a setlist needs (-100 to 100, step 1, input field so
+   * nobody drags it by accident) and picks it. Only admins can create helpers.
+   */
+  private _createHelper = async (): Promise<void> => {
+    this._creating = true;
+    this._createError = undefined;
+    try {
+      const created = await this.hass!.callWS<{ id: string }>({
+        type: "input_number/create",
+        name: `${this._config!.title || "Setlist"} live cue`,
+        icon: "mdi:playlist-play",
+        // Below 0 means "stopped on that cue", so Stop works on every screen.
+        min: -100,
+        max: 100,
+        step: 1,
+        initial: 0,
+        mode: "box",
+      });
+      // Home Assistant names the new entity after the helper's id, as its own helper dialog does.
+      this._update({ live_cue_helper: `input_number.${created.id}` });
+    } catch (err) {
+      this._createError = `Couldn't create the helper: ${(err as { message?: string }).message ?? String(err)}`;
+    } finally {
+      this._creating = false;
+    }
+  };
 
   /* Cues */
 

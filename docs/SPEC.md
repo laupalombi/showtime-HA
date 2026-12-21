@@ -111,6 +111,11 @@ Config editor:
 - Cue settings live in the editor (pencil on each cue): preset, name on the card, fade
   (Instant/0.5/1/3 s, default 1 s), then Wait for Go or Next after N seconds. "Next after" runs
   in the browser, so it only moves on while a screen with the card is open.
+- Stop (next to Go) holds the show on the live cue: its "Next after" timer stops until Go, or Stop
+  again. The helper stores a stop as a negative cue number, so it's shared by every screen; helpers
+  made with "Create a helper" go from -100 to 100. With a helper whose minimum is 0, Stop only
+  works on the screen where it's pressed, and the editor says so. Go shows a countdown
+  ("Next cue in 12 s") while a timer runs.
 - Fade applies to effect lights (transition); WLED presets fade with the transition saved in WLED.
 - After the last cue: loop (default), stay (Go is greyed out until a cue is tapped), play a preset,
   or turn the light off. The last two end the show and reset the live cue to 0.

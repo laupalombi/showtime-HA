@@ -39,7 +39,7 @@
     "select.porch_preset": { entity_id: "select.porch_preset", state: "Haunted flicker", attributes: { options: wledPresets } },
     "number.porch_speed": { entity_id: "number.porch_speed", state: "158", attributes: { min: 0, max: 255 } },
     "number.porch_intensity": { entity_id: "number.porch_intensity", state: "115", attributes: { min: 0, max: 255 } },
-    "input_number.live_cue": { entity_id: "input_number.live_cue", state: "2.0", attributes: { min: 0, max: 20, step: 1 } },
+    "input_number.live_cue": { entity_id: "input_number.live_cue", state: "2.0", attributes: { min: -20, max: 20, step: 1 } },
     "light.hue_play": { entity_id: "light.hue_play", state: "on", attributes: {
       friendly_name: "Hue Play", brightness: 140, rgb_color: [3, 169, 244], effect: "off",
       supported_color_modes: ["xy", "color_temp"], effect_list: ["off", "candle", "fire", "prism", "sparkle", "opal", "glisten"] } },
@@ -81,9 +81,20 @@
     publish();
   };
 
+  // Only what the editor's "Create a helper" button uses.
+  const callWS = async (msg) => {
+    log(`ws ${JSON.stringify(msg)}`);
+    if (msg.type !== "input_number/create") throw new Error(`Not faked: ${msg.type}`);
+    const id = msg.name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    states[`input_number.${id}`] = { entity_id: `input_number.${id}`, state: String(msg.initial ?? msg.min),
+      attributes: { min: msg.min, max: msg.max, step: msg.step, friendly_name: msg.name } };
+    setTimeout(publish, 50);
+    return { id, ...msg };
+  };
+
   const cards = [];
   const publish = () => {
-    const hass = { states: { ...states }, entities, themes: { darkMode: dark }, locale: { language: "en" }, user: { is_admin: true }, callService };
+    const hass = { states: { ...states }, entities, themes: { darkMode: dark }, locale: { language: "en" }, user: { is_admin: true }, callService, callWS };
     for (const card of cards) card.hass = hass;
   };
 

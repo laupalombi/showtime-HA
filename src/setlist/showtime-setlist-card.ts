@@ -11,6 +11,7 @@ import { type Cue, cueMeta, cueName, type SetlistConfig, two } from "./cues";
 import "./showtime-setlist-editor";
 
 const MDI_PLAY = "M8,5.14V19.14L19,12.14L8,5.14Z";
+const MDI_STOP = "M18,18H6V6H18V18Z";
 const PER_PAGE = 6;
 const GREY: Triad = ["#3a3a3a", "#2a2a2a", "#3a3a3a"];
 
@@ -19,12 +20,18 @@ type Step = { kind: "cue"; index: number } | { kind: "preset"; preset: string } 
 
 @customElement("showtime-setlist-card")
 export class ShowtimeSetlistCard extends ShowtimeBaseCard<SetlistConfig> {
-  /** The live cue when there is no helper: kept by this screen only. */
+  /** The live cue when there is no helper: kept by this screen only. Negative means stopped. */
   @state() private _localLive = 0;
+  /** Stop on this screen only: for a helper that can't go below 0. */
+  @state() private _localStopped = false;
   @state() private _page?: number;
+  /** When the live cue moves on by itself, for the countdown. */
+  @state() private _deadline?: number;
+  @state() private _now = Date.now();
   private _live = new BlackoutFlash(this);
   private _timer?: number;
-  private _timerFor?: number;
+  private _tick?: number;
+  private _timerFor?: string;
 
   static getConfigElement(): HTMLElement {
     return document.createElement("showtime-setlist-editor");
@@ -48,21 +55,43 @@ export class ShowtimeSetlistCard extends ShowtimeBaseCard<SetlistConfig> {
     return this.config?.cues ?? [];
   }
 
-  /** The live cue, 1-based. 0 means the show hasn't started (or has ended). */
-  private get live(): number {
+  /**
+   * The stored live cue: 1-based, 0 when the show hasn't started (or has ended), and negative
+   * when it's stopped on that cue, so Stop is shared by every screen too.
+   */
+  private get stored(): number {
     const helper = this.config?.live_cue_helper;
     const raw = helper ? Number(this.hass?.states[helper]?.state) : this._localLive;
-    const live = Number.isFinite(raw) ? Math.round(raw) : 0;
+    return Number.isFinite(raw) ? Math.round(raw) : 0;
+  }
+
+  private get live(): number {
+    const live = Math.abs(this.stored);
     return live >= 1 && live <= this.cues.length ? live : 0;
   }
 
-  private setLive(index: number): void {
+  /** Stopped: the live cue stays until Go, even if it has "Next after". */
+  private get stopped(): boolean {
+    return this.live > 0 && (this.stored < 0 || this._localStopped);
+  }
+
+  private setLive(index: number, stopped = false): void {
+    this._localStopped = false;
     const helper = this.config?.live_cue_helper;
-    if (helper && this.hass?.states[helper]) {
-      this.hass.callService("input_number", "set_value", { value: index }, { entity_id: helper });
-    } else {
-      this._localLive = index;
+    const helperState = helper ? this.hass?.states[helper] : undefined;
+    if (!helper || !helperState) {
+      this._localLive = stopped ? -index : index;
+      return;
     }
+    // A helper whose minimum is 0 can't hold a stop: then Stop only works on this screen.
+    const canStop = Number(helperState.attributes.min) <= -index;
+    if (stopped && !canStop) this._localStopped = true;
+    const value = stopped && canStop ? -index : index;
+    this.hass!.callService("input_number", "set_value", { value }, { entity_id: helper });
+  }
+
+  private toggleStop(): void {
+    if (this.live) this.setLive(this.live, !this.stopped);
   }
 
   private get nextStep(): Step {
@@ -122,25 +151,36 @@ export class ShowtimeSetlistCard extends ShowtimeBaseCard<SetlistConfig> {
     }
   }
 
-  /** Cues with "Next after" move on by themselves while the card is open. */
+  /** Cues with "Next after" move on by themselves while the card is open, unless stopped. */
   protected updated(changed: PropertyValues): void {
     super.updated(changed);
     const live = this.live;
-    if (live === this._timerFor) return;
-    window.clearTimeout(this._timer);
-    this._timerFor = live;
+    const stopped = this.stopped;
+    const key = `${live}:${stopped}`;
+    if (key === this._timerFor) return;
+    this.clearTimer();
+    this._timerFor = key;
     const seconds = this.cues[live - 1]?.next_after;
-    if (!seconds) return;
+    if (!seconds || stopped) return;
+    this._deadline = Date.now() + seconds * 1000;
+    this._now = Date.now();
+    this._tick = window.setInterval(() => (this._now = Date.now()), 1000);
     this._timer = window.setTimeout(() => {
       // Every open screen runs this timer. They all set the same cue, so the show moves on once.
       const model = this.model;
-      if (model && this.live === live) this.go(model);
+      if (model && this.live === live && !this.stopped) this.go(model);
     }, seconds * 1000);
+  }
+
+  private clearTimer(): void {
+    window.clearTimeout(this._timer);
+    window.clearInterval(this._tick);
+    this._deadline = undefined;
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
-    window.clearTimeout(this._timer);
+    this.clearTimer();
     this._timerFor = undefined;
   }
 
@@ -188,7 +228,14 @@ export class ShowtimeSetlistCard extends ShowtimeBaseCard<SetlistConfig> {
 
   private renderGo(model: LightModel): TemplateResult {
     const step = this.nextStep;
-    const label = this.live === 0 && step.kind === "cue" ? "First cue" : "Next cue";
+    const left = this._deadline ? Math.max(1, Math.ceil((this._deadline - this._now) / 1000)) : undefined;
+    const label = this.stopped
+      ? "Stopped · Go plays"
+      : this.live === 0 && step.kind === "cue"
+        ? "First cue"
+        : left
+          ? `Next cue in ${left} s`
+          : "Next cue";
     const next =
       step.kind === "cue"
         ? `${two(step.index)} · ${cueName(this.cues[step.index - 1])}`
@@ -198,15 +245,27 @@ export class ShowtimeSetlistCard extends ShowtimeBaseCard<SetlistConfig> {
             ? "End · Light off"
             : "End of the setlist";
     const done = step.kind === "none";
+    const canStop = this.stopped || Boolean(this.cues[this.live - 1]?.next_after);
     return html`
-      <button class="go" ?disabled=${done} @click=${() => this.go(model)}>
-        <span class="go-word">Go</span>
-        <span class="go-text"
-          ><span class="go-label">${done ? "Tap a cue to start again" : label}</span
-          ><span class="go-next">${next}</span></span
+      <div class="go-row">
+        <button class="go" ?disabled=${done} @click=${() => this.go(model)}>
+          <span class="go-word">Go</span>
+          <span class="go-text"
+            ><span class="go-label">${done ? "Tap a cue to start again" : label}</span
+            ><span class="go-next">${next}</span></span
+          >
+          <span class="go-play" aria-hidden="true">${icon(MDI_PLAY, 24)}</span>
+        </button>
+        <button
+          class="stop"
+          aria-pressed=${this.stopped ? "true" : "false"}
+          ?disabled=${!canStop}
+          title=${canStop ? "" : "The live cue waits for Go: there's nothing to stop"}
+          @click=${() => this.toggleStop()}
         >
-        <span class="go-play" aria-hidden="true">${icon(MDI_PLAY, 24)}</span>
-      </button>
+          ${icon(MDI_STOP, 22)}<span>${this.stopped ? "Stopped" : "Stop"}</span>
+        </button>
+      </div>
     `;
   }
 
@@ -279,6 +338,16 @@ export class ShowtimeSetlistCard extends ShowtimeBaseCard<SetlistConfig> {
     headerStyles,
     performStyles,
     css`
+      .go-row { display: flex; gap: 6px; }
+      .go-row .go { flex: 1; min-width: 0; }
+      .stop {
+        width: 64px; height: 64px; border-radius: 22px; border: 0; padding: 0; flex-shrink: 0;
+        background: var(--st-surface); box-shadow: inset 0 0 0 1px var(--st-line);
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      }
+      .stop span { font-size: 11px; line-height: 14px; font-weight: 600; }
+      .stop[aria-pressed="true"] { background: #ff3b30; color: #fff; box-shadow: none; }
+      .stop:disabled { opacity: 0.35; cursor: default; }
       .go {
         height: 64px; border-radius: 22px; border: 0; background: var(--st-accent); color: var(--st-on-accent);
         display: flex; align-items: center; gap: 12px; padding: 0 10px 0 20px; text-align: start;
@@ -337,6 +406,7 @@ export class ShowtimeSetlistCard extends ShowtimeBaseCard<SetlistConfig> {
       /* Phone sizes: the color chip goes, as in the design's phone layout. */
       @container (max-width: 420px) {
         .go { height: 58px; }
+        .stop { width: 58px; height: 58px; }
         .go-play { width: 40px; height: 40px; }
         .color-chip { display: none; }
       }
