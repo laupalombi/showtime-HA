@@ -14,10 +14,29 @@ export const renderHeader = (hass: HomeAssistant, stateObj: HassEntity): Templat
   const name = (stateObj.attributes.friendly_name as string | undefined) ?? stateObj.entity_id;
   const toggle = () =>
     hass.callService("light", "toggle", undefined, { entity_id: stateObj.entity_id });
+  // Opens the light's device page. Non-admins can't open settings pages, and a light may have
+  // no device: then it opens the more-info dialog instead.
+  const deviceId = hass.entities?.[stateObj.entity_id]?.device_id;
+  const toDevice = Boolean(deviceId && hass.user?.is_admin);
+  const open = (ev: Event) => {
+    ev.stopPropagation();
+    const target = ev.currentTarget as HTMLElement;
+    target.closest("dialog")?.close(); // The small card's pop-up would cover what opens.
+    if (toDevice) {
+      history.pushState(null, "", `/config/devices/device/${deviceId}`);
+      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+      return;
+    }
+    target.dispatchEvent(
+      new CustomEvent("hass-more-info", { detail: { entityId: stateObj.entity_id }, bubbles: true, composed: true }),
+    );
+  };
   return html`
     <div class="header">
-      <span class="tile">${icon(MDI_LED_STRIP, 20)}</span>
-      <span class="name">${name}</span>
+      <button class="identity" @click=${open} aria-label="${name}: ${toDevice ? "open device" : "more info"}">
+        <span class="tile">${icon(MDI_LED_STRIP, 20)}</span>
+        <span class="name">${name}</span>
+      </button>
       <button class="power" aria-label="Power" aria-pressed=${on ? "true" : "false"} @click=${toggle}>
         ${icon(MDI_POWER)}
       </button>
@@ -33,7 +52,11 @@ export const headerStyles = css`
     background: var(--st-surface); box-shadow: inset 0 0 0 1px var(--st-line);
     display: flex; align-items: center; justify-content: center;
   }
-  .name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
+  .identity {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+    padding: 0; border: 0; background: none; text-align: start; border-radius: 12px;
+  }
+  .name { min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   button { font-family: inherit; color: inherit; cursor: pointer; }
   button:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }
   .power {

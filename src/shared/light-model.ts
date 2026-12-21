@@ -96,7 +96,7 @@ export const buildLightModel = (
   }
 
   // Only pinned presets show, in their order. Without a list, every preset shows.
-  model.presets = pinned?.length
+  model.presets = pinned
     ? pinned.map(toPreset).filter((p) => available.includes(p.name))
     : available.map(toPreset);
 

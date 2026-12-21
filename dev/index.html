@@ -11,6 +11,9 @@
   nav a { color: inherit; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 520px)); gap: 40px; align-items: start; }
   .phone { width: 366px; }
+  .editor { display: flex; padding: 24px; border-radius: 16px; background: #fff; --secondary-background-color: #f1eeea; }
+  body:not(.light) .editor { background: #1c1c1c; --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b;
+    --secondary-background-color: #282828; --divider-color: rgba(225,225,225,.12); --card-background-color: #1c1c1c; }
   #log { margin-top: 24px; font: 12px ui-monospace, monospace; white-space: pre-wrap; }
 </style>
 </head>
@@ -79,7 +82,7 @@
 
   const cards = [];
   const publish = () => {
-    const hass = { states: { ...states }, entities, themes: { darkMode: dark }, locale: { language: "en" }, callService };
+    const hass = { states: { ...states }, entities, themes: { darkMode: dark }, locale: { language: "en" }, user: { is_admin: true }, callService };
     for (const card of cards) card.hass = hass;
   };
 
@@ -98,6 +101,17 @@
     cards.push(el);
     document.getElementById("cards").append(el);
   }
+  // An editor for the first board, like the dashboard's card editor: changes go straight to the card.
+  const editor = document.createElement("showtime-board-editor");
+  editor.className = "editor";
+  editor.setConfig(configs[0][0]);
+  editor.addEventListener("config-changed", (ev) => {
+    log(`config ${JSON.stringify(ev.detail.config)}`);
+    try { cards[0].setConfig(ev.detail.config); } catch (e) { log(String(e)); }
+    editor.setConfig(ev.detail.config);
+  });
+  cards.push(editor);
+  document.getElementById("cards").prepend(editor);
   publish();
 </script>
 </body>

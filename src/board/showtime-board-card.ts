@@ -3,6 +3,7 @@ import { customElement, query, state } from "lit/decorators.js";
 import { type BaseConfig, ShowtimeBaseCard } from "../shared/base-card";
 import { COLOR_KEYS, hexToRgb, nearestColorKey, rgbToHex, type Triad } from "../shared/colors";
 import "../shared/fader";
+import "./showtime-board-editor";
 import type { HassEntity } from "../shared/ha-types";
 import { headerStyles, icon, renderHeader } from "../shared/header";
 import {
@@ -79,6 +80,10 @@ export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
   @state() private _blackout?: Snapshot;
   private _flashSaved?: Snapshot;
   @query("dialog") private _dialog?: HTMLDialogElement;
+
+  static getConfigElement(): HTMLElement {
+    return document.createElement("showtime-board-editor");
+  }
 
   static getStubConfig(hass: { states: Record<string, unknown> }): Partial<BoardConfig> {
     const entity = Object.keys(hass.states).find((id) => id.startsWith("light.")) ?? "";

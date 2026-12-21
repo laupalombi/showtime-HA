@@ -15,6 +15,7 @@ export interface HomeAssistant {
   entities: Record<string, EntityRegistryEntry>;
   themes: { darkMode: boolean };
   locale: { language: string };
+  user?: { is_admin: boolean };
   callService(
     domain: string,
     service: string,
