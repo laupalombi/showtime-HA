@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Showtime dev</title>
+<style>
+  body { margin: 0; padding: 40px; background: #050505; font-family: system-ui, sans-serif; color: #888; }
+  body.light { background: #eeebe8; }
+  nav { margin-bottom: 24px; display: flex; gap: 16px; font-size: 14px; }
+  nav a { color: inherit; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 520px)); gap: 40px; align-items: start; }
+  .phone { width: 366px; }
+  #log { margin-top: 24px; font: 12px ui-monospace, monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="?">Dark</a><a href="?light">Light</a>
+</nav>
+<div class="grid" id="cards"></div>
+<div id="log"></div>
+<script type="module">
+  import "/showtime-ha.js";
+
+  const dark = !location.search.includes("light");
+  if (!dark) document.body.classList.add("light");
+
+  // A small fake Home Assistant: a WLED strip (preset select, speed, intensity) and a
+  // Hue-style light with an effect list. Service calls change the states, like the real thing.
+  const wledPresets = ["Haunted flicker", "Lightning", "Candy cane", "Aurora", "Red strobe", "Rainbow chase", "Fireplace", "Ocean", "Twinkle"];
+  const states = {
+    "light.porch": { entity_id: "light.porch", state: "on", attributes: {
+      friendly_name: "Porch strip", brightness: 199, rgb_color: [123, 47, 247], effect: "Fire 2012",
+      supported_color_modes: ["rgb"], effect_list: ["Solid", "Fire 2012", "Lightning", "Chase"] } },
+    "select.porch_preset": { entity_id: "select.porch_preset", state: "Haunted flicker", attributes: { options: wledPresets } },
+    "number.porch_speed": { entity_id: "number.porch_speed", state: "158", attributes: { min: 0, max: 255 } },
+    "number.porch_intensity": { entity_id: "number.porch_intensity", state: "115", attributes: { min: 0, max: 255 } },
+    "light.hue_play": { entity_id: "light.hue_play", state: "on", attributes: {
+      friendly_name: "Hue Play", brightness: 140, rgb_color: [3, 169, 244], effect: "off",
+      supported_color_modes: ["xy", "color_temp"], effect_list: ["off", "candle", "fire", "prism", "sparkle", "opal", "glisten"] } },
+  };
+  const entities = {
+    "light.porch": { entity_id: "light.porch", device_id: "wled", platform: "wled" },
+    "select.porch_preset": { entity_id: "select.porch_preset", device_id: "wled", platform: "wled", translation_key: "preset" },
+    "number.porch_speed": { entity_id: "number.porch_speed", device_id: "wled", platform: "wled", translation_key: "speed" },
+    "number.porch_intensity": { entity_id: "number.porch_intensity", device_id: "wled", platform: "wled", translation_key: "intensity" },
+    "light.hue_play": { entity_id: "light.hue_play", device_id: "hue", platform: "hue" },
+  };
+
+  const logEl = document.getElementById("log");
+  const log = (line) => (logEl.textContent = `${line}\n${logEl.textContent}`.slice(0, 2000));
+
+  const setState = (id, patch) => {
+    const old = states[id];
+    states[id] = { ...old, ...patch, attributes: { ...old.attributes, ...(patch.attributes ?? {}) } };
+  };
+
+  const callService = async (domain, service, data = {}, target = {}) => {
+    const id = target.entity_id;
+    log(`${domain}.${service} ${id} ${JSON.stringify(data)}`);
+    if (domain === "light" && service === "turn_off") setState(id, { state: "off" });
+    if (domain === "light" && service === "toggle") setState(id, { state: states[id].state === "on" ? "off" : "on" });
+    if (domain === "light" && service === "turn_on") {
+      const a = {};
+      if (data.brightness_pct !== undefined) a.brightness = Math.round(data.brightness_pct * 2.55);
+      if (data.brightness !== undefined) a.brightness = data.brightness;
+      if (data.rgb_color) a.rgb_color = data.rgb_color;
+      if (data.effect) a.effect = data.effect;
+      setState(id, { state: "on", attributes: a });
+    }
+    if (domain === "select") {
+      setState(id, { state: data.option });
+      setState("light.porch", { state: "on" });
+    }
+    if (domain === "number") setState(id, { state: String(data.value) });
+    publish();
+  };
+
+  const cards = [];
+  const publish = () => {
+    const hass = { states: { ...states }, entities, themes: { darkMode: dark }, locale: { language: "en" }, callService };
+    for (const card of cards) card.hass = hass;
+  };
+
+  const configs = [
+    [{ type: "custom:showtime-board-card", entity: "light.porch", title: "Christmas porch",
+       presets: ["Haunted flicker", "Lightning", "Candy cane", "Aurora", "Red strobe", "Rainbow chase", "Fireplace"] }],
+    [{ type: "custom:showtime-board-card", entity: "light.hue_play" }],
+    [{ type: "custom:showtime-board-card", entity: "light.porch", title: "Christmas porch" }, "phone"],
+    [{ type: "custom:showtime-board-card", entity: "light.porch", title: "Christmas porch", size: "small" }],
+    [{ type: "custom:showtime-setlist-card", entity: "light.porch", cues: [] }],
+  ];
+  for (const [config, cls] of configs) {
+    const el = document.createElement(config.type.replace("custom:", ""));
+    el.setConfig(config);
+    if (cls) el.className = cls;
+    cards.push(el);
+    document.getElementById("cards").append(el);
+  }
+  publish();
+</script>
+</body>
+</html>

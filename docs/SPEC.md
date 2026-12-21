@@ -1,0 +1,109 @@
+# Showtime cards: build spec
+
+Source: Claude Design canvas "Light show card", pages "Two cards" and "Phone".
+
+## Decisions
+- Lights: WLED, Philips Hue, and any light with effects. Blocks only show what the light supports
+  (WLED: presets, palette, speed, intensity; Hue: scenes and effects; other lights: `effect_list`).
+- The setlist's live cue is stored in a helper (`input_number`), so every screen agrees.
+- Font: Geist and Geist Mono, embedded in the bundle.
+
+## Sizes as built (agreed after testing on a real dashboard)
+The canvas sizes were too big next to other Home Assistant cards, so the cards are built about a
+third smaller. Where the sizes below differ from the rest of this spec, these win. Source of truth
+is the CSS in `src/`.
+- Default width in a sections dashboard: Board and Setlist 9 of 12 columns (minimum 9, about
+  370 px, so they use the phone sizes); small Board 6 columns. Set by `getGridOptions()`.
+- Card: radius 28 (phone 24), padding 16 (phone 14), gap 16 (phone 14). Power button 40, icon tile 36.
+- Title 32 (phone 28, small card 22/20). Chips h30, dot 22, label 12.
+- Preset orbs 60 (phone 52), name 12, effect 11. Pager buttons 48x32.
+- Color keys h34 (phone 30). Faders h140 radius 22 (phone 120/20), value 16, label 11.
+- Quick actions h56 radius 18 (phone 50/16), label 11 (phone 10).
+- Setlist empty state: icon tile 44, heading 16, text 13.
+
+## Shared visual language ("Glow")
+- Card: radius 40 (phone 32), padding 24 (phone 16), gap 24 (phone 18).
+- Background = 3 radial glows from the playing preset's colors over a base:
+  dark base #141414, alphas .55/.42/.30; light base #FBF9F6, alphas .30/.26/.20.
+  glow 1 at 0% 0% (120% 70%), glow 2 at 100% 25% (90% 60%), glow 3 at 25% 100% (110% 55%).
+  Shadow: inset 0 0 0 1px rgba(255,255,255,.12) + 0 30px 80px -20px <primary>@.45 (dark);
+  light: inset rgba(38,34,30,.10) + 0 24px 60px -24px rgba(38,34,30,.30).
+- Text: dark #F5F5F5, secondary rgba(255,255,255,.68); light #26221E, secondary #5E564F/#6A625A.
+- Surface chip: dark rgba(255,255,255,.08) + inset 1px rgba(255,255,255,.16);
+  light rgba(38,34,30,.05) + inset 1px rgba(38,34,30,.14).
+- Accent (power on, Go, Live, Add cue): #D0FF00 on #090909; dark-mode glow 0 0 28px rgba(208,255,0,.55).
+- Focus ring: 2px #03a9f4, offset 2.
+- Header row: 40×40 icon tile (radius 14) · entity name 15/600 · 52×52 round power button.
+- Title h1: 48/50 800, letter-spacing -2.4 (phone 34/38, -1.4; small card 28/32, -1.2).
+- "Now playing" chips: h38 pill, 26px swatch dot + label 14/600. Chips: preset (conic of its colors),
+  solid color, brightness (#FFD98C dot with brightness icon) — phone merges preset + brightness.
+- Preset orb: conic-gradient(from 200deg, c1, c2, c3, c1) + white specular radial at 35% 30%.
+  Active: ring 0 0 0 3px <card bg>, 0 0 0 5px #FFF, glow 0 0 40px 4px <c1>. Idle: 0 0 22px -6px <c1>.
+- Pager: 64×44 pill buttons, "1–6 of 9" center label, disabled = transparent + 25% icon.
+- Quick action tile: h76 (phone 68, setlist 64) radius 24 (phone 20), icon 24 + label 12/600 (phone 11).
+  Blackout tile is solid #000 with white text.
+- Icons are MDI (led-strip-variant, power, brightness-6, speedometer, gauge, chevrons,
+  square-rounded, flash, restore, skip-next, shuffle-variant, tune/tune-variant, play, plus, drag, star).
+
+## Card 1: Showtime Board (`custom:showtime-board-card`)
+Layout (large), top→bottom:
+1. Header (icon, name, power).
+2. Title (config title, else playing preset name) + Now-playing chips.
+3. Presets block: 3-col grid of orbs (88px; phone 72), name 14/700 + effect name 12; 6 per page + pager.
+4. Color keys block: 5×2 grid, h48 (phone 44) radius 12 (phone 10). Red #FF1E1E, Orange #FF7A00,
+   Yellow #FFD60A, Green #39D353, Teal #00C9A7, Sky #03A9F4, Blue #2F6BFF, Purple #7B2FF7,
+   Pink #FF5CD6, White #FFFFFF. Selected: ring + glow.
+5. Faders block: 3 tall vertical sliders h220 (phone 170) radius 32 (phone 28), fill gradients:
+   Brightness #FF9F1C→#FFD98C, Speed #0077FF→#03A9F4, Intensity #C2185B→#FF5CD6.
+   Value 20/800 under, label 12.
+6. Quick actions block: Blackout, Hold flash, Default, Next, Random (5-col).
+Small size: header + title (28px) + now-playing chips only. Its config adds
+"Show on the card" toggles (Preset, Color, Brightness) and "When you tap the card":
+Open the full controls (large card in a pop-up) | Play the default preset | Nothing.
+
+Behaviour (decisions from canvas notes):
+- Only presets pinned in config are shown, in config order.
+- Default = apply the config's default preset and reset faders (replaces "Freeze").
+- Blackout / Hold flash → afterwards restore re-applies the last preset as saved (quick color/fader
+  tweaks dropped). Hold flash = momentary (press-and-hold).
+- Next = next pinned preset; Random = random pinned preset.
+
+Config editor:
+- Light (entity picker; shows detected capabilities chips: Light, Presets, Palette, Speed, Intensity).
+- Title (text; empty → playing preset name).
+- Theme: Automatic | Light | Dark (Automatic follows dashboard theme).
+- Size: Large | Small.
+- Blocks (drag to reorder, toggle each): Presets ("6 per page"), Color keys, Faders (+ pick
+  Brightness/Speed/Intensity), Quick actions (+ pick Blackout/Hold flash/Default/Next/Random).
+- Presets list: drag to reorder, toggle shown, star = default preset. "N of M shown".
+
+## Card 2: Showtime Setlist (`custom:showtime-setlist-card`)
+Layout, top→bottom:
+1. Header (icon, entity name, power).
+2. Title (config title, else imported playlist name, else "Setlist") + chips: "Cue 02 · Lightning",
+   palette, brightness.
+3. Go button: h84 (phone 76) radius 30, #D0FF00, "Go" 34/800, "Next cue" 12 #3A4A00 + "03 · Candy cane"
+   17/800, 58×58 black play tile (phone 50).
+4. Cue list: rows h58 radius 20: mono number, 32px orb, name 15/700, meta 12 ("Fade 1 s · Wait for Go",
+   "Instant · Next after 5 s"). Live row: rgba(255,255,255,.92) bg, dark text, glow in cue color,
+   "Live" pill (#D0FF00). Next row: surface chip + outlined "Next" pill. 6 per page + pager.
+5. Quick actions (3-col): Blackout, Hold flash, Default. No Manage cues: the design has it, but it
+   was dropped. Cues are edited only in the card configuration.
+Card glow tinted by the live cue's colors.
+Empty state: title "Setlist", dashed box, play icon tile, "No cues yet",
+"Set the light the way you want it, then add it as a cue. Your first cue makes Go appear here.",
+no button (the design's "Manage cues" was dropped); quick actions = Blackout, Hold flash, Default. Glow is grey.
+
+Config editor:
+- Light, Title, Theme (Automatic/Light/Dark).
+- Setlist source: Create one here | Import from WLED (copies a WLED playlist into the card config;
+  setlist is stored in the card config).
+- Cue order: drag list + "Add a cue". The design's help text ends "…set per cue from the card,
+  under Manage cues"; drop that part, since there is no Manage cues. Empty: "No cues yet" / "This setlist is empty" /
+  "Add presets in the order you want to play them. Each one becomes a cue on the card." / "Add the first cue".
+- After the last cue: Loop back to cue 01 | Stay on the last cue | Play a preset (pick) | Turn the light off.
+
+## Data model sketch
+cue: { name, preset, fade?: seconds (0|0.5|1|3), next_after?: seconds (absent = wait for Go),
+       overrides?: { brightness?, color?, speed?, intensity? } }
+Live cue index: `live_cue_helper` (input_number) in the card config.

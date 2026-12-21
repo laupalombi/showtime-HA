@@ -1,0 +1,28 @@
+{
+  "name": "showtime-ha",
+  "version": "0.1.0",
+  "description": "Showtime Board and Showtime Setlist: Home Assistant dashboard cards for playing lights live.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "rollup -c",
+    "watch": "rollup -c --watch",
+    "lint:types": "tsc --noEmit",
+    "serve": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "@rollup/plugin-terser": "^1.1.0",
+    "@rollup/plugin-typescript": "^12.4.0",
+    "home-assistant-js-websocket": "^9.11.0",
+    "rollup": "^5.2.0",
+    "tslib": "^2.9.1",
+    "typescript": "^5"
+  }
+}
