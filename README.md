@@ -52,3 +52,10 @@ npm run lint:types
 ```
 
 The design spec is in [docs/SPEC.md](docs/SPEC.md).
+
+## License
+
+The cards are released under the [MIT License](LICENSE).
+
+The bundle includes the Geist and Geist Mono fonts, © 2024 The Geist Project Authors, under the
+SIL Open Font License 1.1: see [licenses/](licenses/).
