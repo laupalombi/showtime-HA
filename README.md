@@ -7,7 +7,40 @@ Two Home Assistant dashboard cards for playing lights live:
 
 They work with WLED, Philips Hue and any light that has effects.
 
-> Work in progress: the cards are not ready to install yet.
+## Install with HACS
+
+1. In Home Assistant, open **HACS**, then the menu (⋮) in the top right, and **Custom repositories**.
+2. Paste `https://github.com/laupalombi/showtime-HA`, pick the type **Dashboard**, and select **Add**.
+3. Search HACS for **Showtime**, open it and select **Download**.
+4. Reload the browser. Both cards are now in the dashboard's card picker.
+
+HACS adds the card file as a dashboard resource for you.
+
+## The cards
+
+### Showtime Board
+
+Presets as glowing orbs (6 per page), 10 color keys, faders for brightness, speed and intensity, and
+quick actions: Blackout, Hold flash, Default, Next and Random. The **Small** size shows only what's
+playing; a tap opens the full board in a pop-up.
+
+Everything is set up in the card editor: which blocks show and in what order, which presets are
+pinned, and which one is the default.
+
+### Showtime Setlist
+
+A list of cues played in order with **Go**. Each cue is a preset with a fade, and either waits for Go
+or moves on after a number of seconds. **Stop** holds the show on the live cue.
+
+To keep the live cue the same on every screen, give the card a number helper: select **Create a
+helper** in the card editor. Without one, each screen keeps its own live cue.
+
+### Lights
+
+- **WLED:** presets, speed and intensity, through Home Assistant's WLED integration.
+- **Philips Hue and other lights with effects:** each effect is a preset.
+
+Tapping the light's name on a card opens its device page.
 
 ## Development
 
