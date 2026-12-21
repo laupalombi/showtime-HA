@@ -103,6 +103,20 @@ Config editor:
   "Add presets in the order you want to play them. Each one becomes a cue on the card." / "Add the first cue".
 - After the last cue: Loop back to cue 01 | Stay on the last cue | Play a preset (pick) | Turn the light off.
 
+### Setlist as built
+- Go plays the next cue; tapping a cue plays it and makes it live. Default starts again from cue 01.
+- Live cue: `live_cue_helper` (input_number, 0 = not started) when set, so every screen agrees;
+  without it, each screen keeps its own. The editor warns when the helper's maximum is below the
+  number of cues.
+- Cue settings live in the editor (pencil on each cue): preset, name on the card, fade
+  (Instant/0.5/1/3 s, default 1 s), then Wait for Go or Next after N seconds. "Next after" runs
+  in the browser, so it only moves on while a screen with the card is open.
+- Fade applies to effect lights (transition); WLED presets fade with the transition saved in WLED.
+- After the last cue: loop (default), stay (Go is greyed out until a cue is tapped), play a preset,
+  or turn the light off. The last two end the show and reset the live cue to 0.
+- "Import from WLED" is left out: Home Assistant's WLED integration exposes playlist names but
+  not their steps, so there is nothing to copy.
+
 ## Data model sketch
 cue: { name, preset, fade?: seconds (0|0.5|1|3), next_after?: seconds (absent = wait for Go),
        overrides?: { brightness?, color?, speed?, intensity? } }

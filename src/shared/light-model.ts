@@ -110,10 +110,19 @@ export const buildLightModel = (
 
 /* Actions. Each returns the service call's promise. */
 
-export const applyPreset = (hass: HomeAssistant, model: LightModel, name: string) =>
+/**
+ * Plays a preset. `fade` (seconds) works on lights that take a transition with an effect; WLED
+ * presets fade with the transition saved in WLED, so it doesn't apply there.
+ */
+export const applyPreset = (hass: HomeAssistant, model: LightModel, name: string, fade?: number) =>
   model.presetSelect
     ? hass.callService("select", "select_option", { option: name }, { entity_id: model.presetSelect })
-    : hass.callService("light", "turn_on", { effect: name }, { entity_id: model.entityId });
+    : hass.callService(
+        "light",
+        "turn_on",
+        { effect: name, ...(fade !== undefined ? { transition: fade } : {}) },
+        { entity_id: model.entityId },
+      );
 
 export const setBrightness = (hass: HomeAssistant, model: LightModel, percent: number) =>
   percent <= 0

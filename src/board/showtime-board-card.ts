@@ -7,11 +7,9 @@ import "./showtime-board-editor";
 import type { HassEntity } from "../shared/ha-types";
 import { headerStyles, icon, renderHeader } from "../shared/header";
 import {
-  MDI_BLACKOUT,
   MDI_BRIGHTNESS,
   MDI_CHEVRON_LEFT,
   MDI_CHEVRON_RIGHT,
-  MDI_FLASH,
   MDI_INTENSITY,
   MDI_RESTORE,
   MDI_SHUFFLE,
@@ -21,16 +19,13 @@ import {
 import {
   applyPreset,
   buildLightModel,
-  flashOn,
   type LightModel,
   type PresetConfig,
-  restore,
   setBrightness,
   setColor,
   setNumberPercent,
-  type Snapshot,
-  snapshot,
 } from "../shared/light-model";
+import { actionTile, BlackoutFlash, conic, performStyles } from "../shared/perform";
 import { glowBackground } from "../shared/theme";
 
 export type BoardBlock = "presets" | "colors" | "faders" | "actions";
@@ -61,24 +56,11 @@ const ALL_FADERS: BoardFader[] = ["brightness", "speed", "intensity"];
 const ALL_ACTIONS: BoardAction[] = ["blackout", "flash", "default", "next", "random"];
 const ALL_CHIPS: BoardChip[] = ["preset", "color", "brightness"];
 
-const conic = (c: Triad) => `conic-gradient(from 200deg, ${c[0]}, ${c[1]}, ${c[2]}, ${c[0]})`;
-
-interface TileOptions {
-  cls?: string;
-  pressed?: boolean;
-  click?: () => void;
-  down?: () => void;
-  up?: () => void;
-  keydown?: (ev: KeyboardEvent) => void;
-  keyup?: (ev: KeyboardEvent) => void;
-}
 
 @customElement("showtime-board-card")
 export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
   @state() private _page?: number;
-  /** Set while Blackout is on: what to put back when it is turned off. */
-  @state() private _blackout?: Snapshot;
-  private _flashSaved?: Snapshot;
+  private _live = new BlackoutFlash(this);
   @query("dialog") private _dialog?: HTMLDialogElement;
 
   static getConfigElement(): HTMLElement {
@@ -277,35 +259,15 @@ export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
       (a) => model.presets.length || a === "blackout" || a === "flash",
     );
     if (!wanted.length) return nothing;
-    const isKey = (ev: KeyboardEvent) => ev.key === " " || ev.key === "Enter";
-    const tile = (path: string, label: string, o: TileOptions) => html`
-      <button class="action ${o.cls ?? ""}" aria-pressed=${o.pressed === undefined ? nothing : String(o.pressed)}
-        @click=${o.click} @pointerdown=${o.down} @pointerup=${o.up} @pointerleave=${o.up} @pointercancel=${o.up}
-        @keydown=${o.keydown} @keyup=${o.keyup}>
-        ${icon(path)}<span>${label}</span>
-      </button>`;
+    const tile = actionTile;
     return html`
       <div class="actions" style="--count:${wanted.length}">
         ${wanted.map((action) => {
           switch (action) {
             case "blackout":
-              return tile(MDI_BLACKOUT, "Blackout", {
-                cls: "blackout",
-                pressed: Boolean(this._blackout),
-                click: () => this.toggleBlackout(model),
-              });
+              return this._live.blackoutTile(model);
             case "flash":
-              return tile(MDI_FLASH, "Hold flash", {
-                down: () => this.startFlash(model),
-                up: () => this.endFlash(model),
-                keydown: (ev) => {
-                  if (isKey(ev) && !ev.repeat) {
-                    ev.preventDefault();
-                    this.startFlash(model);
-                  }
-                },
-                keyup: (ev) => isKey(ev) && this.endFlash(model),
-              });
+              return this._live.flashTile(model);
             case "default":
               return tile(MDI_RESTORE, "Default", { click: () => this.playDefault(model) });
             case "next":
@@ -350,7 +312,7 @@ export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
   /* Actions. */
 
   private playPreset(model: LightModel, name: string) {
-    this._blackout = undefined;
+    this._live.clear();
     applyPreset(this.hass!, model, name);
   }
 
@@ -375,53 +337,12 @@ export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
     this.playPreset(model, pick.name);
   }
 
-  private toggleBlackout(model: LightModel) {
-    if (this._blackout) {
-      const saved = this._blackout;
-      this._blackout = undefined;
-      restore(this.hass!, model, saved);
-      return;
-    }
-    this._blackout = snapshot(model);
-    this.hass!.callService("light", "turn_off", { transition: 0 }, { entity_id: model.entityId });
-  }
-
-  private startFlash(model: LightModel) {
-    if (this._flashSaved) return;
-    this._flashSaved = this._blackout ?? snapshot(model);
-    flashOn(this.hass!, model);
-  }
-
-  private endFlash(model: LightModel) {
-    const saved = this._flashSaved;
-    if (!saved) return;
-    this._flashSaved = undefined;
-    // During a blackout, a flash goes back to dark.
-    if (this._blackout) {
-      this.hass!.callService("light", "turn_off", { transition: 0 }, { entity_id: model.entityId });
-      return;
-    }
-    restore(this.hass!, model, saved);
-  }
-
   static styles = [
     ...ShowtimeBaseCard.baseStyles,
     headerStyles,
+    performStyles,
     css`
-      .top { display: flex; flex-direction: column; gap: 12px; }
-      .titles { display: flex; flex-direction: column; gap: 4px; }
-      h1 { margin: 0; font-size: 32px; line-height: 36px; font-weight: 800; letter-spacing: -1.3px; overflow-wrap: anywhere; }
       h1.small { font-size: 22px; line-height: 26px; letter-spacing: -0.8px; }
-
-      .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-      .chip {
-        height: 30px; box-sizing: border-box; padding: 0 10px 0 4px; border-radius: 99px;
-        background: var(--st-surface); box-shadow: inset 0 0 0 1px var(--st-line);
-        display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; white-space: nowrap;
-      }
-      .dot { width: 22px; height: 22px; border-radius: 99px; display: flex; align-items: center; justify-content: center; }
-      .dot.bright { background: #ffd98c; color: #26221e; }
-      .merged { display: none; }
 
       .presets-block { display: flex; flex-direction: column; gap: 10px; }
       .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; column-gap: 6px; padding-top: 4px; }
@@ -436,15 +357,6 @@ export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
       .preset-name { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: -0.2px; }
       .preset-sub { font-size: 11px; line-height: 14px; color: var(--st-text-2); }
 
-      .pager { display: flex; align-items: center; gap: 8px; }
-      .pager span { flex: 1; text-align: center; font-size: 12px; font-weight: 600; }
-      .pager button {
-        width: 48px; height: 32px; border-radius: 99px; border: 0; padding: 0;
-        background: var(--st-surface); box-shadow: inset 0 0 0 1px var(--st-line);
-        display: flex; align-items: center; justify-content: center;
-      }
-      .pager button:disabled { background: transparent; opacity: 0.35; cursor: default; }
-
       .colors { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
       .color {
         height: 34px; border-radius: 10px; border: 0; padding: 0;
@@ -453,18 +365,6 @@ export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
       .color.selected { box-shadow: 0 0 0 2px var(--st-base), 0 0 0 4px var(--st-ring), 0 0 22px var(--glow); }
 
       .faders { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); gap: 8px; }
-
-      .actions { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); gap: 6px; }
-      .action {
-        height: 56px; border-radius: 18px; border: 0; padding: 0; min-width: 0;
-        background: var(--st-surface); box-shadow: inset 0 0 0 1px var(--st-line);
-        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-        user-select: none; -webkit-user-select: none; touch-action: manipulation;
-      }
-      .action span { font-size: 11px; line-height: 14px; font-weight: 600; }
-      .action.blackout { background: #000; color: #fff; }
-      .action.blackout[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--st-base), 0 0 0 4px var(--st-ring); }
-      .action:active { transform: scale(0.97); }
 
       .small-body.tappable { cursor: pointer; }
       dialog {
@@ -479,15 +379,10 @@ export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
 
       /* Phone sizes, from the Phone page of the design. */
       @container (max-width: 420px) {
-        h1 { font-size: 28px; line-height: 32px; letter-spacing: -1.1px; }
         h1.small { font-size: 20px; line-height: 24px; letter-spacing: -0.6px; }
         .orb { width: 52px; height: 52px; }
         .color { height: 30px; border-radius: 8px; }
         showtime-fader { --st-fader-height: 120px; --st-fader-radius: 20px; }
-        .action { height: 50px; border-radius: 16px; }
-        .action span { font-size: 10px; line-height: 12px; }
-        .merged { display: inline; }
-        .unmerged { display: none; }
       }
     `,
   ];

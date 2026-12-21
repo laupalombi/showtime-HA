@@ -39,6 +39,7 @@
     "select.porch_preset": { entity_id: "select.porch_preset", state: "Haunted flicker", attributes: { options: wledPresets } },
     "number.porch_speed": { entity_id: "number.porch_speed", state: "158", attributes: { min: 0, max: 255 } },
     "number.porch_intensity": { entity_id: "number.porch_intensity", state: "115", attributes: { min: 0, max: 255 } },
+    "input_number.live_cue": { entity_id: "input_number.live_cue", state: "2.0", attributes: { min: 0, max: 20, step: 1 } },
     "light.hue_play": { entity_id: "light.hue_play", state: "on", attributes: {
       friendly_name: "Hue Play", brightness: 140, rgb_color: [3, 169, 244], effect: "off",
       supported_color_modes: ["xy", "color_temp"], effect_list: ["off", "candle", "fire", "prism", "sparkle", "opal", "glisten"] } },
@@ -76,7 +77,7 @@
       setState(id, { state: data.option });
       setState("light.porch", { state: "on" });
     }
-    if (domain === "number") setState(id, { state: String(data.value) });
+    if (domain === "number" || domain === "input_number") setState(id, { state: String(data.value) });
     publish();
   };
 
@@ -92,6 +93,10 @@
     [{ type: "custom:showtime-board-card", entity: "light.hue_play" }],
     [{ type: "custom:showtime-board-card", entity: "light.porch", title: "Christmas porch" }, "phone"],
     [{ type: "custom:showtime-board-card", entity: "light.porch", title: "Christmas porch", size: "small" }],
+    [{ type: "custom:showtime-setlist-card", entity: "light.porch", title: "Haunted porch", live_cue_helper: "input_number.live_cue",
+       cues: [{ preset: "Haunted flicker" }, { preset: "Lightning", fade: 0.5 }, { preset: "Candy cane", next_after: 20 },
+         { preset: "Aurora", fade: 3 }, { preset: "Red strobe", fade: 0, next_after: 5 }, { preset: "Rainbow chase" },
+         { preset: "Fireplace", fade: 3 }, { preset: "Ocean", next_after: 30 }, { preset: "Twinkle" }] }],
     [{ type: "custom:showtime-setlist-card", entity: "light.porch", cues: [] }],
   ];
   for (const [config, cls] of configs) {
@@ -112,6 +117,19 @@
   });
   cards.push(editor);
   document.getElementById("cards").prepend(editor);
+
+  // And one for the setlist with cues.
+  const setlistIndex = configs.findIndex(([c]) => c.cues?.length);
+  const setlistEditor = document.createElement("showtime-setlist-editor");
+  setlistEditor.className = "editor";
+  setlistEditor.setConfig(configs[setlistIndex][0]);
+  setlistEditor.addEventListener("config-changed", (ev) => {
+    log(`config ${JSON.stringify(ev.detail.config)}`);
+    try { cards[setlistIndex].setConfig(ev.detail.config); } catch (e) { log(String(e)); }
+    setlistEditor.setConfig(ev.detail.config);
+  });
+  cards.push(setlistEditor);
+  cards[setlistIndex].after(setlistEditor);
   publish();
 </script>
 </body>
