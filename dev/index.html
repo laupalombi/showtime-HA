@@ -11,6 +11,7 @@
   nav a { color: inherit; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 520px)); gap: 40px; align-items: start; }
   .phone { width: 366px; }
+  .wide { width: 1200px; max-width: none; grid-column: 1 / -1; }
   .editor { display: flex; padding: 24px; border-radius: 16px; background: #fff; --secondary-background-color: #f1eeea; }
   body:not(.light) .editor { background: #1c1c1c; --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b;
     --secondary-background-color: #282828; --divider-color: rgba(225,225,225,.12); --card-background-color: #1c1c1c; }
@@ -57,6 +58,14 @@
       friendly_name: "Viktor", supported_features: 1 | 4 | 8 | 16 | 32 | 512 | 16384,
       media_title: "Thriller", media_artist: "Michael Jackson", volume_level: 0.45, is_volume_muted: false,
       entity_picture: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#7B2FF7"/><rect y="34" width="64" height="30" fill="#FF7A00"/></svg>') } },
+    // Weather and sun for Showtime Conditions. Sunset is 2 h 14 m from when the page loads.
+    "weather.home": { entity_id: "weather.home", state: "cloudy", attributes: { friendly_name: "Home",
+      supported_features: 3, temperature: 8, temperature_unit: "°C", wind_speed: 9, wind_speed_unit: "km/h" } },
+    "weather.coast": { entity_id: "weather.coast", state: "windy", attributes: { friendly_name: "Coast",
+      supported_features: 1, temperature: 61, temperature_unit: "°F", wind_speed: 16, wind_speed_unit: "mph" } },
+    "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: {
+      next_setting: new Date(Date.now() + (1 * 60 + 48) * 60000).toISOString(),
+      next_rising: new Date(Date.now() + (15 * 60 + 4) * 60000).toISOString() } },
     "media_player.kitchen": { entity_id: "media_player.kitchen", state: "idle", attributes: {
       friendly_name: "Kitchen speaker", supported_features: 1 | 4 | 8 | 16 | 32 | 512 | 16384, volume_level: 0.3 } },
   };
@@ -124,12 +133,27 @@
     return { id, ...msg };
   };
 
+  // Forecast subscriptions: weather.home says 10% rain, weather.coast 60%.
+  const connection = {
+    subscribeMessage: async (cb, msg) => {
+      const pct = msg.entity_id === "weather.coast" ? 60 : 10;
+      setTimeout(() => cb({ forecast: [{ datetime: new Date().toISOString(), precipitation_probability: pct }] }), 50);
+      return () => {};
+    },
+  };
+  window.setWind = (kmh) => { setState("weather.home", { attributes: { wind_speed: kmh } }); publish(); };
+
   const cards = [];
   const publish = () => {
-    const hass = { states: { ...states }, entities, themes: { darkMode: dark }, locale: { language: "en" }, user: { is_admin: true }, callService, callWS };
+    const hass = { states: { ...states }, entities, connection, panelUrl: "show", panels: { show: { title: "Halloween night" } }, themes: { darkMode: dark }, locale: { language: "en", time_format: "24" }, user: { is_admin: true }, callService, callWS };
     for (const card of cards) card.hass = hass;
   };
 
+  // A show time this many minutes from now, as "HH:MM".
+  const hhmm = (minutes) => {
+    const d = new Date(Date.now() + minutes * 60000);
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
   const configs = [
     [{ type: "custom:showtime-board-card", entity: "light.porch", title: "Christmas porch",
        presets: ["Haunted flicker", "Lightning", "Candy cane", "Aurora", "Red strobe", "Rainbow chase", "Fireplace"] }],
@@ -158,13 +182,22 @@
     [{ type: "custom:showtime-media-card", entity: "media_player.kitchen", spinner: "cassette", color: "pumpkin",
        playlists: [{ media_content_id: "library://playlist/1", media_content_type: "playlist", title: "Halloween party", media_class: "playlist" }] }],
     [{ type: "custom:showtime-media-card", entity: "media_player.viktor", spinner: "disco", color: "neon_pink" }],
+    [{ type: "custom:showtime-conditions-card", entity: "weather.home", show_start: hhmm(108), show_end: hhmm(300) }],
+    [{ type: "custom:showtime-conditions-card", entity: "weather.coast", title: "Beach bonfire", show_start: hhmm(-60), show_end: hhmm(130) }],
+    [{ type: "custom:showtime-conditions-card", entity: "weather.home", title: "Not dark yet", daylight: "night", show_start: hhmm(96), show_end: hhmm(300) }],
+    [{ type: "custom:showtime-conditions-card", entity: "weather.home", title: "Too dark", daylight: "day", show_start: hhmm(-60), show_end: hhmm(288) }],
+    [{ type: "custom:showtime-conditions-card", entity: "weather.home", size: "small", show_start: hhmm(108), show_end: hhmm(300) }],
+    [{ type: "custom:showtime-conditions-card", entity: "weather.coast", title: "Beach bonfire", size: "small" }],
+    [{ type: "custom:showtime-conditions-card", entity: "weather.home", show_start: hhmm(108), show_end: hhmm(300) }, "wide"],
+    [{ type: "custom:showtime-conditions-card", entity: "weather.coast", size: "small", show_start: hhmm(-60), show_end: hhmm(130) }, "wide"],
+    [{ type: "custom:showtime-conditions-card", entity: "weather.home", show_start: hhmm(108), show_end: hhmm(300) }, "phone"],
     [{ type: "custom:showtime-media-card", entity: "media_player.viktor", spinner: "cd", color: "ice_blue", size: "small" }],
     [{ type: "custom:showtime-media-card", entity: "media_player.viktor", size: "small" }],
     [{ type: "custom:showtime-media-card", entity: "media_player.viktor" }, "phone"],
   ];
   // ?fx or ?media shows only those cards.
   const params = new URLSearchParams(location.search);
-  const only = params.has("fx") ? "fx" : params.has("media") ? "media" : undefined;
+  const only = ["fx", "media", "conditions"].find((k) => params.has(k));
   const fxOnly = Boolean(only);
   for (const [config, cls] of configs) {
     const el = document.createElement(config.type.replace("custom:", ""));
@@ -225,8 +258,21 @@
   });
   cards.push(mediaEditor);
   cards[mediaIndex].before(mediaEditor);
-  if (only === "media") fxEditor.style.display = "none";
-  if (only === "fx") mediaEditor.style.display = "none";
+  // And one for the first conditions card.
+  const condIndex = configs.findIndex(([c]) => c.type.includes("conditions"));
+  const condEditor = document.createElement("showtime-conditions-editor");
+  condEditor.className = "editor";
+  condEditor.setConfig(configs[condIndex][0]);
+  condEditor.addEventListener("config-changed", (ev) => {
+    log(`config ${JSON.stringify(ev.detail.config)}`);
+    try { cards[condIndex].setConfig(ev.detail.config); } catch (e) { log(String(e)); }
+    condEditor.setConfig(ev.detail.config);
+  });
+  cards.push(condEditor);
+  cards[condIndex].before(condEditor);
+  for (const [name, el] of [["fx", fxEditor], ["media", mediaEditor], ["conditions", condEditor]]) {
+    if (only && only !== name) el.style.display = "none";
+  }
 
   // Toggle the fog machine's ready sensor from the console: window.fogReady(false).
   window.fogReady = (on) => { setState("binary_sensor.fog_machine_ready", { state: on ? "on" : "off" }); publish(); };

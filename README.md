@@ -6,6 +6,7 @@ Home Assistant dashboard cards for running a show:
 - **Showtime Setlist** (`custom:showtime-setlist-card`): run a show in order, one cue at a time, with a big Go button.
 - **Showtime FX** (`custom:showtime-fx-card`): one big button for a special effect.
 - **Showtime Media** (`custom:showtime-media-card`): a media player with a spinning record and an equalizer.
+- **Showtime Conditions** (`custom:showtime-conditions-card`): a title card with a countdown to the show that checks the sun, wind and rain.
 
 The light cards work with WLED, Philips Hue and any light that has effects.
 
@@ -56,6 +57,24 @@ playlist picker. The playlists are picked in the card's configuration with **Add
 the Home Assistant media browser (playlists, albums or folders). Play on an idle player starts the first one.
 
 The glow, equalizer and spinner take their colors from the album cover, or from one of four fixed colors.
+
+### Showtime Conditions
+
+A full-width card for the top of a show dashboard. It shows the date and the temperature in °C, the
+show's name (or the dashboard's name when the title is empty) and one status: **Good to go**, or which
+condition to check. Next to the status, a countdown chip says **Show starts in …** before the show and
+**Show ends in …** during it, from the show times in the configuration. Under it, three tiles:
+
+- **Sun:** follows the time of day: sunrise, daytime, sunset (in the last 2 hours before it) and nighttime.
+- **Wind:** the current wind, checked against a good range (0 to 20 km/h by default).
+- **Rain:** the highest chance of rain until midnight, checked against a good range (0 to 30%).
+
+The show can also require daylight or nighttime. Then the show times are checked against sunrise and
+sunset, and the card says **Not dark yet** or **Too dark** when they don't fit.
+
+It needs a `weather` entity; sunrise and sunset come from `sun.sun`. The small size is one row: the
+title, the values as chips, the countdown and the status. The card has no glow, so it doesn't compete
+with the cards below it.
 
 ### Lights
 

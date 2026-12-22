@@ -50,24 +50,34 @@ export abstract class ShowtimeEditorBase<C extends EditableConfig> extends LitEl
   }
 
   /** The entity picker and the title field. */
-  protected _renderEntity(titleHelp: string, label: string, domains: string[], entityHelp?: string): TemplateResult {
+  protected _renderEntity(
+    titleHelp: string,
+    label: string,
+    domains: string[],
+    entityHelp?: string,
+    fields: ("entity" | "title")[] = ["entity", "title"],
+  ): TemplateResult {
     const config = this._config!;
     const form = customElements.get("ha-form")
       ? html`<ha-form
           .hass=${this.hass}
           .data=${{ entity: config.entity, title: config.title ?? "" }}
-          .schema=${[
-            { name: "entity", required: true, selector: { entity: { domain: domains } } },
-            { name: "title", selector: { text: {} } },
-          ]}
+          .schema=${fields.map((name) =>
+            name === "entity"
+              ? { name: "entity", required: true, selector: { entity: { domain: domains } } }
+              : { name: "title", selector: { text: {} } },
+          )}
           .computeLabel=${(s: { name: string }) => (s.name === "entity" ? label : "Title")}
           .computeHelper=${(s: { name: string }) => (s.name === "title" ? titleHelp : entityHelp)}
           @value-changed=${(ev: CustomEvent<{ value: { entity?: string; title?: string } }>) => {
             const { entity, title } = ev.detail.value;
-            this._update({ entity: entity ?? "", title: title || undefined } as Partial<C>);
+            const next: Record<string, unknown> = {};
+            if (fields.includes("entity")) next.entity = entity ?? "";
+            if (fields.includes("title")) next.title = title || undefined;
+            this._update(next as Partial<C>);
           }}
         ></ha-form>`
-      : this._renderFallbackFields(titleHelp, label, domains);
+      : this._renderFallbackFields(titleHelp, label, domains, fields);
     return html`
       <section>
         ${form}
@@ -76,10 +86,15 @@ export abstract class ShowtimeEditorBase<C extends EditableConfig> extends LitEl
   }
 
   /** Plain fields, for when the dashboard's own form isn't loaded (the local test page). */
-  protected _renderFallbackFields(titleHelp: string, label = "Light", domains = ["light"]): TemplateResult {
+  protected _renderFallbackFields(
+    titleHelp: string,
+    label = "Light",
+    domains = ["light"],
+    fields: ("entity" | "title")[] = ["entity", "title"],
+  ): TemplateResult {
     const config = this._config!;
     const lights = Object.keys(this.hass!.states).filter((id) => domains.includes(id.split(".")[0]));
-    return html`
+    const entityField = html`
       <label class="field">
         <span>${label}</span>
         <select @change=${(ev: Event) => this._update({ entity: (ev.target as HTMLSelectElement).value } as Partial<C>)}>
@@ -90,6 +105,8 @@ export abstract class ShowtimeEditorBase<C extends EditableConfig> extends LitEl
           )}
         </select>
       </label>
+    `;
+    const titleField = html`
       <label class="field">
         <span>Title</span>
         <input
@@ -99,6 +116,7 @@ export abstract class ShowtimeEditorBase<C extends EditableConfig> extends LitEl
         <small>${titleHelp}</small>
       </label>
     `;
+    return html`${fields.map((f) => (f === "entity" ? entityField : titleField))}`;
   }
 
   protected _renderSegmented<T extends string>(

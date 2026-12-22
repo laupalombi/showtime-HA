@@ -14,6 +14,8 @@ export interface BaseConfig extends LovelaceCardConfig {
 export abstract class ShowtimeBaseCard<C extends BaseConfig> extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() protected config?: C;
+  /** A plain card: no glow at all, so it doesn't compete with the cards around it. */
+  protected plain = false;
   /** What the card's entity is, for its error messages. */
   protected entityNoun = "light";
 
@@ -49,7 +51,7 @@ export abstract class ShowtimeBaseCard<C extends BaseConfig> extends LitElement 
     }
     const colors = this.glowColors();
     const dark = this.hasAttribute("dark");
-    const bg = glowBackground(colors, dark, this.glowOff(colors));
+    const bg = this.plain ? "var(--st-base)" : glowBackground(colors, dark, this.glowOff(colors));
     return html`<ha-card style="background:${bg}">${this.renderContent(stateObj)}</ha-card>`;
   }
 

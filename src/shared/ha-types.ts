@@ -14,7 +14,7 @@ export interface HomeAssistant {
   states: HassEntities;
   entities: Record<string, EntityRegistryEntry>;
   themes: { darkMode: boolean };
-  locale: { language: string };
+  locale: { language: string; time_format?: string };
   user?: { is_admin: boolean };
   callService(
     domain: string,
@@ -23,6 +23,12 @@ export interface HomeAssistant {
     target?: { entity_id: string | string[] },
   ): Promise<unknown>;
   callWS<T>(message: { type: string; [key: string]: unknown }): Promise<T>;
+  connection?: {
+    subscribeMessage<T>(callback: (message: T) => void, message: { type: string; [key: string]: unknown }): Promise<() => void>;
+  };
+  /** The dashboard's panel, for its title. */
+  panelUrl?: string;
+  panels?: Record<string, { title?: string | null }>;
 }
 
 export interface LovelaceCardConfig {

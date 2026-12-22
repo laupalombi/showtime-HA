@@ -58,6 +58,35 @@ From the canvas notes "Light v2 · white, high contrast" and the L2 artboards. D
 - Not built: the design's provider names under each playlist (Music Assistant, Spotify…). The media browser
   doesn't give them, so the second line shows the kind instead (Playlist, Album, Folder).
 
+## Showtime Conditions (as built, from the updated Conditions artboards)
+
+- `custom:showtime-conditions-card`, entity must be `weather.*`. Plain card: no glow (`plain = true`).
+- Header line: date · thermometer + temperature, always in °C. Heading: `title`, else the dashboard
+  (panel) title, else "Tonight's show". Title weight 700: 36 px (−0.04em), 48 px at ≥640 px,
+  64 px (−0.055em) at ≥1000 px.
+- Status pill (title + sub) and, beside it, a countdown chip from `show_start` / `show_end`
+  ("HH:MM", 24 h; an end at or before the start ends after midnight): "Show starts in 1 h 48 m" with a
+  timer icon before; "Show ends in …" with a glowing accent dot during; gone after the show or with no times.
+- Tiles (`conditions`, order and visibility): sun, wind, rain. 3 columns.
+  - Sun by time of day: Sunrise (≤2 h before sunrise, "Sunrise in 40 m"), Daytime ("Until sunset"),
+    Sunset (≤2 h before sunset, "Sunset in 1 h 48 m"), Nighttime ("Until sunrise"). Value is the next
+    sunset or sunrise time. Narrow cards say "In 1 h 48 m".
+  - Wind and rain: good range `wind_min`/`wind_max` (0/20 km/h) and `rain_min`/`rain_max` (0/30 %).
+    Sub "In range", "Above 20 km/h", "Below 5 km/h"; narrow cards say "Above range".
+- `daylight`: `day`, `night` or `any` (default). Checked only with show times:
+  - night, show starts before sunset: "Not dark yet", "Requires nighttime: the show starts 12 min before
+    sunset"; sun tile flagged "Dark from 17:42". Ends after sunrise: "Too light".
+  - day, show ends after sunset: "Too dark", "Requires daylight: the show runs 3 h after sunset"; sun tile
+    "Dark from / Dark since 17:42". Starts before sunrise: "Too dark".
+- Status: "Good to go" / "All conditions are in range"; one issue says its own title ("Check wind",
+  "Wind is above your range"); several say "Check wind, rain and daylight", "3 conditions are outside your range".
+- Times follow the user's time format setting, 2-digit hours.
+- Small: title, chips (sun, wind, rain, temperature; flagged ones amber), countdown chip, status pill.
+  One row at ≥1000 px (title 34 px); stacked rows at ≤640 px.
+- Editor order: Title, Show times (From/To, hours and minutes), Weather, Theme, Size, Conditions
+  (drag, switches), Good range (wind and rain min/max, Daylight choice).
+- Suggested in "By entity" for weather entities, large and small.
+
 ## Shared visual language ("Glow")
 - Card: radius 40 (phone 32), padding 24 (phone 16), gap 24 (phone 18).
 - Background = 3 radial glows from the playing preset's colors over a base:
@@ -199,7 +228,7 @@ Designs: the Showtime FX artboards on the canvas (dark, light, small, configurat
 ## Widths (all cards)
 
 Every card fills its section by default (12 of 12 columns), so there is no blank space beside it.
-Narrowest width a user can drag it to: Board and Setlist 9, small Board 6, FX 6, small FX 9.
+Narrowest width a user can drag it to: Board and Setlist 9, small Board 6, FX 6, small FX 9, Media 6, Conditions 6.
 Sections are 320 to 500 px wide; every card was checked from its narrowest width up to 500 px.
 
 

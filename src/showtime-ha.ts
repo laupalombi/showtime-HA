@@ -2,6 +2,7 @@ import "./board/showtime-board-card";
 import "./setlist/showtime-setlist-card";
 import "./fx/showtime-fx-card";
 import "./media/showtime-media-card";
+import "./conditions/showtime-conditions-card";
 import { FX_DOMAINS } from "./fx/fx";
 import { loadFonts } from "./shared/fonts";
 import type { HomeAssistant } from "./shared/ha-types";
@@ -73,6 +74,19 @@ addCards(
         ? [
             { config: { type: "custom:showtime-media-card", entity: entityId } },
             { label: "Small", config: { type: "custom:showtime-media-card", entity: entityId, size: "small" } },
+          ]
+        : null,
+  },
+  {
+    type: "showtime-conditions-card",
+    name: "Showtime Conditions",
+    description: "A title card for the top of a show dashboard: sunset, wind, rain and temperature, checked against your limits.",
+    preview: true,
+    getEntitySuggestion: (hass, entityId) =>
+      entityId.startsWith("weather.") && hass.states[entityId]
+        ? [
+            { config: { type: "custom:showtime-conditions-card", entity: entityId } },
+            { label: "Small", config: { type: "custom:showtime-conditions-card", entity: entityId, size: "small" } },
           ]
         : null,
   },
