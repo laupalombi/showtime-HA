@@ -21,7 +21,7 @@ import {
   MDI_WEATHER_FOG,
 } from "../shared/icons";
 import { performStyles } from "../shared/perform";
-import { withAlpha } from "../shared/theme";
+import { OFF_GLOW, withAlpha } from "../shared/theme";
 import {
   ARM_SECONDS,
   defaultRunTime,
@@ -306,8 +306,14 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
   protected glowColors(): Triad {
     const stateObj = this.stateObj;
     const glow = glowOf(this.config!).glow;
-    if (!stateObj || isUnavailable(stateObj)) return ["#3A3A3A", "#2A2A2A", "#3A3A3A"];
+    if (!stateObj || isUnavailable(stateObj)) return OFF_GLOW;
     return glow;
+  }
+
+  /** On light cards, a disarmed or unavailable effect has no glow. */
+  protected glowOff(colors: Triad): boolean {
+    const stateObj = this.stateObj;
+    return colors === OFF_GLOW || (!!stateObj && this.status(stateObj).phase === "locked");
   }
 
   protected renderContent(stateObj: HassEntity): TemplateResult {
@@ -543,7 +549,8 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
         background: var(--st-text); color: var(--st-base); font-size: 15px; font-weight: 800;
         display: flex; align-items: center; justify-content: center; gap: 8px;
       }
-      .arm.off { background: var(--st-surface); color: var(--st-text); box-shadow: inset 0 0 0 1px var(--st-line); }
+      :host(:not([dark])) .arm { background: var(--st-accent); color: var(--st-on-accent); }
+      .arm.off, :host(:not([dark])) .arm.off { background: var(--st-surface); color: var(--st-text); box-shadow: inset 0 0 0 1px var(--st-line); }
       .arm .left { font-weight: 600; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
 
       .small { display: flex; align-items: center; gap: 12px; }

@@ -21,6 +21,16 @@ is the CSS in `src/`.
 - Quick actions h56 radius 18 (phone 50/16), label 11 (phone 10).
 - Setlist empty state: icon tile 44, heading 16, text 13.
 
+## Light v2 (wins over the light values below)
+
+From the canvas notes "Light v2 · white, high contrast" and the L2 artboards. Dark mode is unchanged.
+
+- Card and page: white. Edge inset 1px rgba(28,25,23,.12); shadow 0 1px 2px rgba(28,25,23,.06), 0 12px 32px -16px rgba(28,25,23,.18).
+- Glow: same three positions, alphas .16/.12/.08. No glow at all when the light is off or an FX is disarmed or unavailable.
+- Text #1C1917, secondary #57534E. Chips, icon tiles, faders and quick actions #F5F5F4 with inset 1px rgba(28,25,23,.14).
+- Accent violet #5B2EE0 with white text: power on, Go (shadow 0 12px 30px -14px rgba(91,46,224,.55)), Live pill, Arm. Lime #D0FF00 stays in dark.
+- Power off: white, outlined. Live cue row: #1C1917 with white text.
+
 ## Shared visual language ("Glow")
 - Card: radius 40 (phone 32), padding 24 (phone 16), gap 24 (phone 18).
 - Background = 3 radial glows from the playing preset's colors over a base:

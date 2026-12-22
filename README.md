@@ -65,7 +65,7 @@ The design spec is in [docs/SPEC.md](docs/SPEC.md).
 
 ## Showtime theme
 
-A dashboard theme to go with the cards: deep black in dark mode, warm paper in light mode,
+A dashboard theme to go with the cards: deep black in dark mode, white with a violet accent in light mode,
 Geist type, bold section titles and roomy spacing in sections dashboards. It is in
 [`themes/showtime.yaml`](themes/showtime.yaml).
 

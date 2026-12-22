@@ -27,7 +27,7 @@ import {
   setNumberPercent,
 } from "../shared/light-model";
 import { actionTile, BlackoutFlash, conic, performStyles } from "../shared/perform";
-import { glowBackground } from "../shared/theme";
+import { glowBackground, OFF_GLOW } from "../shared/theme";
 
 export type BoardBlock = "presets" | "colors" | "faders" | "actions";
 export type BoardFader = "brightness" | "speed" | "intensity";
@@ -94,7 +94,7 @@ export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
     const model = this.model;
     const active = model?.on ? model.presets.find((p) => p.name === model.activePreset) : undefined;
     if (active) return active.colors;
-    if (!model?.on) return ["#3A3A3A", "#2A2A2A", "#3A3A3A"];
+    if (!model?.on) return OFF_GLOW;
     const base = model.rgb ? rgbToHex(model.rgb) : "#7B2FF7";
     return [base, "#FF7A00", "#39D353"];
   }
@@ -294,7 +294,8 @@ export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
       if (tap === "open") this._dialog?.showModal();
       else if (tap === "default") this.playDefault(model);
     };
-    const bg = glowBackground(this.glowColors(), this.hasAttribute("dark"));
+    const colors = this.glowColors();
+    const bg = glowBackground(colors, this.hasAttribute("dark"), this.glowOff(colors));
     return html`
       <div class="small-body ${tap === "none" ? "" : "tappable"}" @click=${onTap}>
         ${this.renderTop(stateObj, model, true)}
@@ -354,6 +355,7 @@ export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
       }
       .orb { width: 60px; height: 60px; border-radius: 99px; box-shadow: 0 0 22px -6px var(--glow); }
       .orb.active { box-shadow: 0 0 0 2px var(--st-base), 0 0 0 4px var(--st-ring), 0 0 28px 2px var(--glow); }
+      :host(:not([dark])) .orb:not(.active) { box-shadow: 0 0 22px -6px var(--glow); }
       .preset-text { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
       .preset-name, .preset-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .preset-name { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: -0.2px; }

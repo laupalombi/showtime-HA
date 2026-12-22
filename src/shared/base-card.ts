@@ -2,7 +2,7 @@ import { css, html, LitElement, nothing, type PropertyValues, type TemplateResul
 import { property, state } from "lit/decorators.js";
 import { loadFonts } from "./fonts";
 import type { HassEntity, HomeAssistant, LovelaceCardConfig } from "./ha-types";
-import { glowBackground, glowTokens, resolveDark, type ThemeMode, withAlpha } from "./theme";
+import { glowBackground, glowTokens, OFF_GLOW, resolveDark, type ThemeMode, withAlpha } from "./theme";
 
 export interface BaseConfig extends LovelaceCardConfig {
   entity: string;
@@ -49,10 +49,15 @@ export abstract class ShowtimeBaseCard<C extends BaseConfig> extends LitElement 
     }
     const colors = this.glowColors();
     const dark = this.hasAttribute("dark");
-    const bg = glowBackground(colors, dark);
+    const bg = glowBackground(colors, dark, this.glowOff(colors));
     // On dark, the card's drop shadow glows in the main color too.
     const shadow = dark ? `;--st-shadow:0 30px 80px -20px ${withAlpha(colors[0], 0.45)}` : "";
     return html`<ha-card style="background:${bg}${shadow}">${this.renderContent(stateObj)}</ha-card>`;
+  }
+
+  /** True when the card should show no glow on light cards (light off, effect disarmed). */
+  protected glowOff(colors: [string, string, string]): boolean {
+    return colors === OFF_GLOW;
   }
 
   static baseStyles = [

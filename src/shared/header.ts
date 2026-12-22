@@ -72,6 +72,7 @@ export const headerStyles = css`
     background: var(--st-surface); box-shadow: inset 0 0 0 1px var(--st-line);
     display: flex; align-items: center; justify-content: center;
   }
-  .power[aria-pressed="true"] { background: var(--st-accent); color: var(--st-on-accent); }
+  :host(:not([dark])) .power:not([aria-pressed="true"]) { background: var(--st-base); }
+  .power[aria-pressed="true"] { background: var(--st-accent); color: var(--st-on-accent); box-shadow: none; }
   :host([dark]) .power[aria-pressed="true"] { box-shadow: 0 0 20px rgba(208, 255, 0, 0.5); }
 `;

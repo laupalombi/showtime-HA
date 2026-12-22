@@ -1,5 +1,5 @@
 # Showtime theme for Home Assistant dashboards.
-# From the "Theme version" designs: deep black (dark) or warm paper (light),
+# From the "Theme version" designs: deep black (dark) or white with a violet accent (light),
 # Geist type, bold section titles, roomy sections view.
 #
 # Font: the theme only names Geist. The Showtime cards bundle (installed with HACS)
@@ -52,22 +52,24 @@ Showtime:
       sidebar-selected-text-color: "#FFFFFF"
       sidebar-selected-icon-color: "#FFFFFF"
     light:
-      primary-background-color: "#EEEBE8"
-      lovelace-background: >-
-        linear-gradient(rgba(44,164,255,0.12),
-        rgba(10,10,10,0) 360px), #EEEBE8
-      app-header-background-color: "#EEEBE8"
-      app-header-text-color: "#26221E"
-      app-header-selection-bar-color: "#26221E"
-      primary-text-color: "#26221E"
-      secondary-text-color: "#6A625A"
-      ha-heading-card-title-color: "#26221E"
-      card-background-color: "#FBF9F6"
-      ha-card-border-color: "rgba(38, 34, 30, 0.10)"
-      secondary-background-color: "#F1EEEA"
-      divider-color: "rgba(38, 34, 30, 0.12)"
-      sidebar-background-color: "#EEEBE8"
-      sidebar-text-color: "#6A625A"
-      sidebar-icon-color: "#6A625A"
-      sidebar-selected-text-color: "#26221E"
-      sidebar-selected-icon-color: "#26221E"
+      # "Light v2": white and high contrast, violet accent.
+      primary-background-color: "#FFFFFF"
+      lovelace-background: "#FFFFFF"
+      app-header-background-color: "#FFFFFF"
+      app-header-text-color: "#1C1917"
+      app-header-selection-bar-color: "#1C1917"
+      primary-text-color: "#1C1917"
+      secondary-text-color: "#57534E"
+      ha-heading-card-title-color: "#1C1917"
+      primary-color: "#5B2EE0"
+      # Cards are white too: a 1 px edge and a soft shadow instead of a grey ground.
+      card-background-color: "#FFFFFF"
+      ha-card-border-color: "rgba(28, 25, 23, 0.12)"
+      ha-card-box-shadow: "0 1px 2px rgba(28, 25, 23, 0.06), 0 12px 32px -16px rgba(28, 25, 23, 0.18)"
+      secondary-background-color: "#F5F5F4"
+      divider-color: "rgba(28, 25, 23, 0.12)"
+      sidebar-background-color: "#FFFFFF"
+      sidebar-text-color: "#57534E"
+      sidebar-icon-color: "#57534E"
+      sidebar-selected-text-color: "#1C1917"
+      sidebar-selected-icon-color: "#1C1917"

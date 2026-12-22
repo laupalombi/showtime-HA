@@ -1,3 +1,4 @@
+import { OFF_GLOW } from "../shared/theme";
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { defineOnce } from "../shared/define";
 import { state } from "lit/decorators.js";
@@ -14,7 +15,7 @@ import "./showtime-setlist-editor";
 const MDI_PLAY = "M8,5.14V19.14L19,12.14L8,5.14Z";
 const MDI_STOP = "M18,18H6V6H18V18Z";
 const PER_PAGE = 6;
-const GREY: Triad = ["#3a3a3a", "#2a2a2a", "#3a3a3a"];
+const GREY: Triad = OFF_GLOW;
 
 /** What Go does next: play a cue, or end the show. */
 type Step = { kind: "cue"; index: number } | { kind: "preset"; preset: string } | { kind: "off" } | { kind: "none" };
@@ -353,16 +354,14 @@ export class ShowtimeSetlistCard extends ShowtimeBaseCard<SetlistConfig> {
       .go {
         height: 64px; border-radius: 22px; border: 0; background: var(--st-accent); color: var(--st-on-accent);
         display: flex; align-items: center; gap: 12px; padding: 0 10px 0 20px; text-align: start;
-        box-shadow: 0 0 30px -6px rgba(208, 255, 0, 0.55);
-      }
-      :host(:not([dark])) .go {
-        box-shadow: inset 0 0 0 1px rgba(38, 34, 30, 0.12), 0 12px 30px -14px rgba(38, 34, 30, 0.4);
+        box-shadow: var(--st-accent-glow);
       }
       .go:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
       .go:active:not(:disabled) { transform: scale(0.98); }
       .go-word { font-size: 26px; font-weight: 800; letter-spacing: -1px; }
       .go-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
       .go-label { font-size: 11px; line-height: 14px; color: #3a4a00; }
+      :host(:not([dark])) .go-label { color: rgba(255, 255, 255, 0.8); }
       .go-next { font-size: 14px; line-height: 18px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .go-play {
         width: 44px; height: 44px; border-radius: 16px; background: var(--st-on-accent); color: var(--st-accent);
@@ -376,7 +375,7 @@ export class ShowtimeSetlistCard extends ShowtimeBaseCard<SetlistConfig> {
       }
       .cue.next { background: var(--st-surface); box-shadow: inset 0 0 0 1px var(--st-line); }
       .cue.live { background: rgba(255, 255, 255, 0.92); color: #141414; box-shadow: 0 0 24px -6px var(--glow); }
-      :host(:not([dark])) .cue.live { background: #26221e; color: #fbf9f6; }
+      :host(:not([dark])) .cue.live { background: #1c1917; color: #ffffff; }
       .num { width: 18px; font-family: var(--st-mono); font-size: 11px; color: var(--st-text-2); }
       .cue-orb {
         width: 26px; height: 26px; border-radius: 99px; flex-shrink: 0;
