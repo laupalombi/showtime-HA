@@ -12,7 +12,7 @@ They work with WLED, Philips Hue and any light that has effects.
 1. In Home Assistant, open **HACS**, then the menu (⋮) in the top right, and **Custom repositories**.
 2. Paste `https://github.com/laupalombi/showtime-HA`, pick the type **Dashboard**, and select **Add**.
 3. Search HACS for **Showtime**, open it and select **Download**.
-4. Reload the browser. Both cards are now in the dashboard's card picker.
+4. Reload the browser. The cards are now in the dashboard's card picker.
 
 HACS adds the card file as a dashboard resource for you.
 
@@ -62,6 +62,34 @@ npm run lint:types
 ```
 
 The design spec is in [docs/SPEC.md](docs/SPEC.md).
+
+## Showtime theme
+
+A dashboard theme to go with the cards: deep black in dark mode, warm paper in light mode,
+Geist type, bold section titles and roomy spacing in sections dashboards. It is in
+[`themes/showtime.yaml`](themes/showtime.yaml).
+
+HACS installs only the cards from this repository, so the theme is copied by hand once:
+
+1. If your `configuration.yaml` has no themes folder yet, add this and restart Home Assistant:
+
+   ```yaml
+   frontend:
+     themes: !include_dir_merge_named themes
+   ```
+
+2. Copy `themes/showtime.yaml` into the `themes` folder of your Home Assistant config folder
+   (for example with the File editor or Samba add-on).
+3. In **Developer tools → Actions**, run **Home Assistant Frontend: Reload themes**
+   (`frontend.reload_themes`).
+4. Pick the theme: on a dashboard, open the menu (⋮), **Edit dashboard**, then the view's
+   settings, or set it for yourself under your **Profile → Theme**. The theme has light and
+   dark modes and follows the profile's choice.
+
+**Font.** The theme names Geist, but a theme can't load a font. The Showtime cards load it on
+every dashboard once they are installed, so nothing else is needed. Without the cards, add
+`https://fonts.googleapis.com/css2?family=Geist:wght@400..800&display=swap` under
+**Settings → Dashboards → Resources** as a stylesheet.
 
 ## License
 

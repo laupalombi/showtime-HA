@@ -2,6 +2,7 @@ import "./board/showtime-board-card";
 import "./setlist/showtime-setlist-card";
 import "./fx/showtime-fx-card";
 import { FX_DOMAINS } from "./fx/fx";
+import { loadFonts } from "./shared/fonts";
 import type { HomeAssistant } from "./shared/ha-types";
 import { buildLightModel } from "./shared/light-model";
 
@@ -9,6 +10,10 @@ const light = (hass: HomeAssistant, entityId: string) => {
   const stateObj = entityId.startsWith("light.") ? hass.states[entityId] : undefined;
   return stateObj ? buildLightModel(hass, stateObj) : undefined;
 };
+
+// Register Geist on every page, not only where a Showtime card is: the Showtime theme names it
+// for the whole dashboard, and a theme can't load a font itself.
+loadFonts();
 
 window.customCards = window.customCards ?? [];
 const cardList = window.customCards;

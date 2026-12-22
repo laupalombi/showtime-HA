@@ -1,0 +1,73 @@
+# Showtime theme for Home Assistant dashboards.
+# From the "Theme version" designs: deep black (dark) or warm paper (light),
+# Geist type, bold section titles, roomy sections view.
+#
+# Font: the theme only names Geist. The Showtime cards bundle (installed with HACS)
+# registers Geist on every page, so nothing else is needed. Without the cards, add
+# Geist as a dashboard resource instead (see the README).
+#
+# Install: copy this file into your config folder's "themes" folder, then reload
+# themes (see the README).
+Showtime:
+  # Font
+  ha-font-family-body: "Geist, system-ui, sans-serif"
+  ha-font-family-heading: "Geist, system-ui, sans-serif"
+
+  # Section titles (Heading card)
+  ha-heading-card-title-font-size: 20px
+  ha-heading-card-title-font-weight: "800"
+  ha-heading-card-title-line-height: 24px
+
+  # Spacing, sections view
+  ha-section-grid-row-gap: 16px # between cards
+  ha-section-grid-column-gap: 16px
+  ha-view-sections-column-gap: 48px # between sections and at the page sides
+  ha-view-sections-row-gap: 32px # page top and bottom, and between stacked sections
+  ha-view-sections-narrow-column-gap: 16px # page sides on a phone
+  ha-view-sections-column-max-width: 480px
+
+  # Header: flat, no line under it, no shadow when scrolled
+  app-header-border-bottom: none
+  bar-box-shadow: none
+
+  modes:
+    dark:
+      primary-background-color: "#050505"
+      lovelace-background: "#050505"
+      app-header-background-color: "#050505"
+      app-header-text-color: "#FFFFFF"
+      app-header-selection-bar-color: "#FFFFFF"
+      primary-text-color: "#FFFFFF"
+      secondary-text-color: "#A8A8A8"
+      ha-heading-card-title-color: "#FFFFFF"
+      # Other cards, dialogs and menus sit on the Showtime card surface.
+      card-background-color: "#141414"
+      ha-card-border-color: "rgba(255, 255, 255, 0.12)"
+      secondary-background-color: "#1C1C1C"
+      divider-color: "rgba(255, 255, 255, 0.12)"
+      # Sidebar blends into the page.
+      sidebar-background-color: "#050505"
+      sidebar-text-color: "#A8A8A8"
+      sidebar-icon-color: "#A8A8A8"
+      sidebar-selected-text-color: "#FFFFFF"
+      sidebar-selected-icon-color: "#FFFFFF"
+    light:
+      primary-background-color: "#EEEBE8"
+      lovelace-background: >-
+        linear-gradient(rgba(44,164,255,0.12),
+        rgba(10,10,10,0) 360px), #EEEBE8
+      app-header-background-color: "#EEEBE8"
+      app-header-text-color: "#26221E"
+      app-header-selection-bar-color: "#26221E"
+      primary-text-color: "#26221E"
+      secondary-text-color: "#6A625A"
+      ha-heading-card-title-color: "#26221E"
+      card-background-color: "#FBF9F6"
+      ha-card-border-color: "rgba(38, 34, 30, 0.10)"
+      secondary-background-color: "#F1EEEA"
+      divider-color: "rgba(38, 34, 30, 0.12)"
+      sidebar-background-color: "#EEEBE8"
+      sidebar-text-color: "#6A625A"
+      sidebar-icon-color: "#6A625A"
+      sidebar-selected-text-color: "#26221E"
+      sidebar-selected-icon-color: "#26221E"

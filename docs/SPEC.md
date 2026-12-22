@@ -164,3 +164,21 @@ Designs: the Showtime FX artboards on the canvas (dark, light, small, configurat
 Every card fills its section by default (12 of 12 columns), so there is no blank space beside it.
 Narrowest width a user can drag it to: Board and Setlist 9, small Board 6, FX 6, small FX 9.
 Sections are 320 to 500 px wide; every card was checked from its narrowest width up to 500 px.
+
+
+## Showtime theme (as built)
+
+`themes/showtime.yaml`, from the canvas page "Dashboards", section "Theme version" (dark, light, phone,
+and the "Showtime theme · Variables" artboard with the YAML).
+
+- Everything on the Variables artboard, unchanged: Geist for body and headings, Heading card titles 20/800/24,
+  sections spacing (16 between cards, 48 between sections and at the sides, 32 top and bottom, 16 phone sides,
+  480 max column width), and the dark and light colors.
+- Added so the rest of Home Assistant matches (not drawn in the mockup): no line or shadow under the header,
+  the selected tab's bar in the header text color, other cards and dialogs on the Showtime card surface
+  (#141414 / #FBF9F6), divider and secondary background colors, and the sidebar in the page color.
+- Font: the cards' bundle registers Geist on every page when it loads, so the theme needs no Google Fonts
+  resource when the cards are installed.
+- Install: copied by hand into the config's themes folder. HACS takes one category per repository, and this
+  one is a Dashboard plugin. A separate theme repository would let HACS install it too.
+- Not settable by a theme: the heading icon color (it follows the title color), and inactive tab colors.
