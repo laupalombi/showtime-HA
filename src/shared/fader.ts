@@ -100,7 +100,7 @@ export class ShowtimeFader extends LitElement {
     .track:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }
     .fill { position: absolute; left: 0; right: 0; bottom: 0; }
     .icon { position: absolute; top: 10px; left: 50%; margin-left: -9px; display: flex; }
-    .value { font-size: 16px; line-height: 20px; font-weight: 800; letter-spacing: -0.6px; }
+    .value { font-variant-numeric: tabular-nums; font-size: 16px; line-height: 20px; font-weight: 800; letter-spacing: -0.6px; }
     .label { font-size: 11px; line-height: 14px; color: var(--st-text-2); }
   `;
 }

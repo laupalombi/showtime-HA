@@ -1,6 +1,7 @@
 # Showtime theme for Home Assistant dashboards.
-# From the "Theme version" designs: deep black (dark) or white with a violet accent (light),
-# Geist type, bold section titles, roomy sections view.
+# From the "Theme version" designs with the HomeCore pass: black page with HomeCore grey
+# cards (dark) or white with a violet accent (light), Geist type, bold section titles,
+# roomy sections view, hairline card edges and no drop shadows.
 #
 # Font: the theme only names Geist. The Showtime cards bundle (installed with HACS)
 # registers Geist on every page, so nothing else is needed. Without the cards, add
@@ -26,31 +27,36 @@ Showtime:
   ha-view-sections-narrow-column-gap: 16px # page sides on a phone
   ha-view-sections-column-max-width: 480px
 
+  # Cards: the Showtime cards' radius and a hairline edge.
+  ha-card-border-radius: 25px
+  ha-card-border-width: 0.5px
+  ha-card-box-shadow: none
+
   # Header: flat, no line under it, no shadow when scrolled
   app-header-border-bottom: none
   bar-box-shadow: none
 
   modes:
     dark:
-      primary-background-color: "#050505"
-      lovelace-background: "#050505"
-      app-header-background-color: "#050505"
-      app-header-text-color: "#FFFFFF"
-      app-header-selection-bar-color: "#FFFFFF"
-      primary-text-color: "#FFFFFF"
-      secondary-text-color: "#A8A8A8"
-      ha-heading-card-title-color: "#FFFFFF"
-      # Other cards, dialogs and menus sit on the Showtime card surface.
-      card-background-color: "#141414"
-      ha-card-border-color: "rgba(255, 255, 255, 0.12)"
-      secondary-background-color: "#1C1C1C"
-      divider-color: "rgba(255, 255, 255, 0.12)"
+      primary-background-color: "#090909"
+      lovelace-background: "#090909"
+      app-header-background-color: "#090909"
+      app-header-text-color: "#F1F1F1"
+      app-header-selection-bar-color: "#F1F1F1"
+      primary-text-color: "#F1F1F1"
+      secondary-text-color: "#969696"
+      ha-heading-card-title-color: "#F1F1F1"
+      # Other cards, dialogs and menus sit on the Showtime card surface (HomeCore greys).
+      card-background-color: "#222222"
+      ha-card-border-color: "rgba(255, 255, 255, 0.14)"
+      secondary-background-color: "#2B2B2B"
+      divider-color: "rgba(255, 255, 255, 0.14)"
       # Sidebar blends into the page.
-      sidebar-background-color: "#050505"
-      sidebar-text-color: "#A8A8A8"
-      sidebar-icon-color: "#A8A8A8"
-      sidebar-selected-text-color: "#FFFFFF"
-      sidebar-selected-icon-color: "#FFFFFF"
+      sidebar-background-color: "#090909"
+      sidebar-text-color: "#969696"
+      sidebar-icon-color: "#969696"
+      sidebar-selected-text-color: "#F1F1F1"
+      sidebar-selected-icon-color: "#F1F1F1"
     light:
       # "Light v2": white and high contrast, violet accent.
       primary-background-color: "#FFFFFF"
@@ -62,10 +68,9 @@ Showtime:
       secondary-text-color: "#57534E"
       ha-heading-card-title-color: "#1C1917"
       primary-color: "#5B2EE0"
-      # Cards are white too: a 1 px edge and a soft shadow instead of a grey ground.
+      # Cards are white too, set apart by the hairline edge.
       card-background-color: "#FFFFFF"
-      ha-card-border-color: "rgba(28, 25, 23, 0.12)"
-      ha-card-box-shadow: "0 1px 2px rgba(28, 25, 23, 0.06), 0 12px 32px -16px rgba(28, 25, 23, 0.18)"
+      ha-card-border-color: "rgba(28, 25, 23, 0.16)"
       secondary-background-color: "#F5F5F4"
       divider-color: "rgba(28, 25, 23, 0.12)"
       sidebar-background-color: "#FFFFFF"

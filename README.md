@@ -1,11 +1,13 @@
 # Showtime
 
-Two Home Assistant dashboard cards for playing lights live:
+Home Assistant dashboard cards for running a show:
 
 - **Showtime Board** (`custom:showtime-board-card`): presets, color keys, faders and quick actions.
 - **Showtime Setlist** (`custom:showtime-setlist-card`): run a show in order, one cue at a time, with a big Go button.
+- **Showtime FX** (`custom:showtime-fx-card`): one big button for a special effect.
+- **Showtime Media** (`custom:showtime-media-card`): a media player with a spinning record and an equalizer.
 
-They work with WLED, Philips Hue and any light that has effects.
+The light cards work with WLED, Philips Hue and any light that has effects.
 
 ## Install with HACS
 
@@ -44,6 +46,16 @@ run, and wait for a ready sensor, such as a fog machine that has heated up.
 
 The screen that starts a run stops it. If that screen closes, any other screen showing the card stops it
 at the maximum run time. Keep the maximum on for machines that must not run unattended.
+
+### Showtime Media
+
+One media player. While it plays, the cover spins as a record (or a CD, a disco ball or a cassette) and an
+equalizer bounces under the track; both stop when paused and stay still with reduced motion. The big
+button plays and pauses, with previous and next around it, a volume slider with a mute button, and a
+playlist picker. The playlists are picked in the card's configuration with **Add from media**, which opens
+the Home Assistant media browser (playlists, albums or folders). Play on an idle player starts the first one.
+
+The glow, equalizer and spinner take their colors from the album cover, or from one of four fixed colors.
 
 ### Lights
 

@@ -203,12 +203,12 @@ export abstract class ShowtimeEditorBase<C extends EditableConfig> extends LitEl
       --ed-text-2: var(--secondary-text-color, #6a625a);
       --ed-surface: var(--secondary-background-color, #f1eeea);
       --ed-line: var(--divider-color, rgba(38, 34, 30, 0.12));
-      /* On states follow the dashboard's switch color, like Home Assistant's own switches. */
-      --ed-on: var(--switch-checked-track-color, var(--primary-color, #03a9f4));
+      /* HomeCore: switches and selected segments are blue in the configuration. */
+      --ed-on: #03a9f4;
       color: var(--ed-text);
     }
     section { display: flex; flex-direction: column; gap: 10px; }
-    h2 { margin: 0; font-size: 14px; line-height: 18px; font-weight: 700; }
+    h2 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
     .heading { display: flex; justify-content: space-between; align-items: baseline; }
     .heading span, .help, .sub { font-size: 12px; line-height: 16px; color: var(--ed-text-2); }
     .help { margin: 0; }
@@ -233,10 +233,7 @@ export abstract class ShowtimeEditorBase<C extends EditableConfig> extends LitEl
       flex: 1; height: 36px; border-radius: 99px; border: 0; background: transparent;
       font-size: 14px; font-weight: 500; color: var(--ed-text-2);
     }
-    .segmented button[aria-pressed="true"] {
-      background: var(--card-background-color, #fbf9f6); color: var(--ed-text); font-weight: 600;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 0 0 0.5px var(--ed-line);
-    }
+    .segmented button[aria-pressed="true"] { background: var(--ed-on); color: #ffffff; font-weight: 600; }
 
     .list {
       border-radius: 20px; background: transparent; box-shadow: inset 0 0 0 1px var(--ed-line);

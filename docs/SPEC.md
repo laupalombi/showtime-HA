@@ -31,6 +31,33 @@ From the canvas notes "Light v2 · white, high contrast" and the L2 artboards. D
 - Accent violet #5B2EE0 with white text: power on, Go (shadow 0 12px 30px -14px rgba(91,46,224,.55)), Live pill, Arm. Lime #D0FF00 stays in dark.
 - Power off: white, outlined. Live cue row: #1C1917 with white text.
 
+## HomeCore pass (wins over earlier sizes and colors)
+
+- Cards: radius 25 (phone 22), hairline edge (0.5 px), no drop shadow in either theme. Tabular numbers.
+- Glow: three radial glows at 0% 0%, 100% 20%, 30% 100%, fading by 55/50/50%. Alphas .30/.22/.14 dark,
+  .14/.10/.07 light.
+- Dark greys: card #222222, text #F1F1F1, muted #969696, surfaces white 6%, lines white 14%, tracks #2B2B2B.
+- Type: card titles regular weight, −0.03 em (28 px, phone 25). Device names 17 px regular. Icon tiles 42 px,
+  radius 14. Go is weight 500.
+- Selected run times and editor segments: blue #03A9F4 with white text. Editor switches blue. Editor section
+  titles 15 px, 600.
+- Theme: dark page #090909, cards #222222, hairline card edge, radius 25, no card shadow.
+
+## Showtime Media
+
+- Header: speaker tile, name (opens the device page), status pill (Playing, Paused, Idle, Off, Unavailable).
+- Now playing: spinner (record with the cover in the label, CD, disco ball, cassette), track title, artist and
+  playlist, 10-bar equalizer. Spinner holds its angle when paused; bars go flat. Reduced motion: no animation.
+- Transport: previous and next (48 px) around play/pause (64 px, accent). Skip is disabled while idle.
+- Volume: horizontal slider (48 px), drag or arrow keys, shows the percent or Muted; mute button beside it.
+- Playlist picker: up to 8 items picked with Home Assistant's media browser. The current one is the player's
+  `media_playlist` when it matches, else the last one picked on this screen, else the first.
+- Small: spinner, "Name · State" with a mini equalizer, title, artist and volume, mute and play.
+- Colors: From the cover (read from the album art; violet and orange until it loads), Pumpkin, Neon pink,
+  Toxic green, Ice blue.
+- Not built: the design's provider names under each playlist (Music Assistant, Spotify…). The media browser
+  doesn't give them, so the second line shows the kind instead (Playlist, Album, Folder).
+
 ## Shared visual language ("Glow")
 - Card: radius 40 (phone 32), padding 24 (phone 16), gap 24 (phone 18).
 - Background = 3 radial glows from the playing preset's colors over a base:

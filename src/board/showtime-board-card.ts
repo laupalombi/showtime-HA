@@ -345,7 +345,7 @@ export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
     headerStyles,
     performStyles,
     css`
-      h1.small { font-size: 22px; line-height: 26px; letter-spacing: -0.8px; }
+      h1.small { font-size: 22px; line-height: 26px; }
 
       .presets-block { display: flex; flex-direction: column; gap: 10px; }
       .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; column-gap: 6px; padding-top: 4px; }
@@ -377,13 +377,13 @@ export class ShowtimeBoardCard extends ShowtimeBaseCard<BoardConfig> {
       }
       dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
       .dialog-card {
-        box-sizing: border-box; padding: 16px; border-radius: 28px; box-shadow: var(--st-edge);
+        box-sizing: border-box; padding: 16px; border-radius: 25px; box-shadow: var(--st-edge);
         display: flex; flex-direction: column; gap: 16px; font-family: var(--st-font); color: var(--st-text);
       }
 
       /* Phone sizes, from the Phone page of the design. */
       @container (max-width: 420px) {
-        h1.small { font-size: 20px; line-height: 24px; letter-spacing: -0.6px; }
+        h1.small { font-size: 20px; line-height: 24px; }
         .orb { width: 52px; height: 52px; }
         .color { height: 30px; border-radius: 8px; }
         showtime-fader { --st-fader-height: 120px; --st-fader-radius: 20px; }

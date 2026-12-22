@@ -56,7 +56,7 @@ export const headerStyles = css`
   svg { display: block; flex-shrink: 0; }
   .header { display: flex; align-items: center; gap: 10px; }
   .tile {
-    width: 36px; height: 36px; border-radius: 12px;
+    width: 42px; height: 42px; border-radius: 14px;
     background: var(--st-surface); box-shadow: inset 0 0 0 1px var(--st-line);
     display: flex; align-items: center; justify-content: center;
   }
@@ -64,7 +64,7 @@ export const headerStyles = css`
     flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
     padding: 0; border: 0; background: none; text-align: start; border-radius: 12px;
   }
-  .name { min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name { min-width: 0; font-size: 17px; line-height: 1.15; font-weight: 400; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   button { font-family: inherit; color: inherit; cursor: pointer; }
   button:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }
   .power {

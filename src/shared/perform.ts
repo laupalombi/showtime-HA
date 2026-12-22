@@ -107,7 +107,8 @@ export class BlackoutFlash implements ReactiveController {
 export const performStyles = css`
   .top { display: flex; flex-direction: column; gap: 12px; }
   .titles { display: flex; flex-direction: column; gap: 4px; }
-  h1 { margin: 0; font-size: 32px; line-height: 36px; font-weight: 800; letter-spacing: -1.3px; overflow-wrap: anywhere; }
+  /* HomeCore large values: regular weight, tight tracking. */
+  h1 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 400; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
   .chip {
@@ -143,7 +144,7 @@ export const performStyles = css`
   .action:active { transform: scale(0.97); }
 
   @container (max-width: 420px) {
-    h1 { font-size: 28px; line-height: 32px; letter-spacing: -1.1px; }
+    h1 { font-size: 25px; }
     .action { height: 50px; border-radius: 16px; }
     .action span { font-size: 10px; line-height: 12px; }
     .merged { display: inline; }

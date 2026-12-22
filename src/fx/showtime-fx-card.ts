@@ -541,7 +541,7 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
         flex: 1; min-width: 0; height: 36px; border-radius: 99px; border: 0; padding: 0;
         background: transparent; font-size: 13px; font-weight: 700;
       }
-      .picker button[aria-pressed="true"] { background: var(--st-text); color: var(--st-base); }
+      .picker button[aria-pressed="true"] { background: var(--st-select); color: var(--st-on-select); }
       .picker button:disabled { opacity: 0.4; cursor: default; }
 
       .arm {
@@ -556,7 +556,7 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
       .small { display: flex; align-items: center; gap: 12px; }
       .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
       .small h1.one-line {
-        font-size: 24px; line-height: 28px; letter-spacing: -1px;
+        font-size: 22px; line-height: 26px;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
       .small .chips { margin-top: 0; }
@@ -583,7 +583,7 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
         .go .label { font-size: 16px; }
         .go .label.time { font-size: 18px; }
         .go .sub { font-size: 11px; }
-        h1 { font-size: 24px; line-height: 28px; }
+        h1 { font-size: 22px; }
         .picker button { font-size: 11px; white-space: nowrap; }
       }
     `,

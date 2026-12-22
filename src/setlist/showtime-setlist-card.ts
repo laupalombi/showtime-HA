@@ -358,7 +358,7 @@ export class ShowtimeSetlistCard extends ShowtimeBaseCard<SetlistConfig> {
       }
       .go:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
       .go:active:not(:disabled) { transform: scale(0.98); }
-      .go-word { font-size: 26px; font-weight: 800; letter-spacing: -1px; }
+      .go-word { font-size: 26px; font-weight: 500; letter-spacing: -0.02em; }
       .go-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
       .go-label { font-size: 11px; line-height: 14px; color: #3a4a00; }
       :host(:not([dark])) .go-label { color: rgba(255, 255, 255, 0.8); }
@@ -374,7 +374,7 @@ export class ShowtimeSetlistCard extends ShowtimeBaseCard<SetlistConfig> {
         display: flex; align-items: center; gap: 10px; text-align: start; flex-shrink: 0; min-width: 0;
       }
       .cue.next { background: var(--st-surface); box-shadow: inset 0 0 0 1px var(--st-line); }
-      .cue.live { background: rgba(255, 255, 255, 0.92); color: #141414; box-shadow: 0 0 24px -6px var(--glow); }
+      .cue.live { background: #f1f1f1; color: #090909; box-shadow: 0 0 24px -6px var(--glow); }
       :host(:not([dark])) .cue.live { background: #1c1917; color: #ffffff; }
       .num { width: 18px; font-family: var(--st-mono); font-size: 11px; color: var(--st-text-2); }
       .cue-orb {

@@ -52,6 +52,13 @@
       attributes: { friendly_name: "Bubble machine" } },
     "switch.flame_jets": { entity_id: "switch.flame_jets", state: "off", last_changed: "2026-01-01T00:00:00Z",
       attributes: { friendly_name: "Flame jets" } },
+    // A media player for Showtime Media. The cover is an SVG, so "From the cover" has colors to read.
+    "media_player.viktor": { entity_id: "media_player.viktor", state: "playing", attributes: {
+      friendly_name: "Viktor", supported_features: 1 | 4 | 8 | 16 | 32 | 512 | 16384,
+      media_title: "Thriller", media_artist: "Michael Jackson", volume_level: 0.45, is_volume_muted: false,
+      entity_picture: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#7B2FF7"/><rect y="34" width="64" height="30" fill="#FF7A00"/></svg>') } },
+    "media_player.kitchen": { entity_id: "media_player.kitchen", state: "idle", attributes: {
+      friendly_name: "Kitchen speaker", supported_features: 1 | 4 | 8 | 16 | 32 | 512 | 16384, volume_level: 0.3 } },
   };
   const entities = {
     "light.porch": { entity_id: "light.porch", device_id: "wled", platform: "wled" },
@@ -85,6 +92,14 @@
     if (domain === "select") {
       setState(id, { state: data.option });
       setState("light.porch", { state: "on" });
+    }
+    if (domain === "media_player") {
+      const s = states[id];
+      if (service === "media_pause") setState(id, { state: "paused" });
+      if (service === "media_play") setState(id, { state: "playing" });
+      if (service === "play_media") setState(id, { state: "playing", attributes: { media_title: "Track one", media_artist: "Various" } });
+      if (service === "volume_set") setState(id, { attributes: { volume_level: data.volume_level } });
+      if (service === "volume_mute") setState(id, { attributes: { is_volume_muted: data.is_volume_muted } });
     }
     if (domain === "number" || domain === "input_number") setState(id, { state: String(data.value) });
     if (domain === "homeassistant" || domain === "switch") {
@@ -135,14 +150,27 @@
     [{ type: "custom:showtime-fx-card", entity: "switch.flame_jets", title: "Dragon breath", glow: "fire", arm: true,
        size: "small", run_times: [2], cooldown: 10 }],
     [{ type: "custom:showtime-fx-card", entity: "switch.fog_machine", title: "Graveyard fog" }, "phone"],
+    [{ type: "custom:showtime-media-card", entity: "media_player.viktor", playlists: [
+       { media_content_id: "library://playlist/1", media_content_type: "playlist", title: "Halloween party", media_class: "playlist" },
+       { media_content_id: "library://playlist/2", media_content_type: "playlist", title: "Spooky ambience", media_class: "playlist" },
+       { media_content_id: "spotify:album:3", media_content_type: "album", title: "Monster classics", media_class: "album" },
+       { media_content_id: "media-source://media_source/local/halloween", media_content_type: "directory", title: "Graveyard soundscape", media_class: "directory" }] }],
+    [{ type: "custom:showtime-media-card", entity: "media_player.kitchen", spinner: "cassette", color: "pumpkin",
+       playlists: [{ media_content_id: "library://playlist/1", media_content_type: "playlist", title: "Halloween party", media_class: "playlist" }] }],
+    [{ type: "custom:showtime-media-card", entity: "media_player.viktor", spinner: "disco", color: "neon_pink" }],
+    [{ type: "custom:showtime-media-card", entity: "media_player.viktor", spinner: "cd", color: "ice_blue", size: "small" }],
+    [{ type: "custom:showtime-media-card", entity: "media_player.viktor", size: "small" }],
+    [{ type: "custom:showtime-media-card", entity: "media_player.viktor" }, "phone"],
   ];
-  // ?fx shows only the Showtime FX cards.
-  const fxOnly = new URLSearchParams(location.search).has("fx");
+  // ?fx or ?media shows only those cards.
+  const params = new URLSearchParams(location.search);
+  const only = params.has("fx") ? "fx" : params.has("media") ? "media" : undefined;
+  const fxOnly = Boolean(only);
   for (const [config, cls] of configs) {
     const el = document.createElement(config.type.replace("custom:", ""));
     el.setConfig(config);
     if (cls) el.className = cls;
-    if (fxOnly && !config.type.includes("fx")) el.style.display = "none";
+    if (only && !config.type.includes(only)) el.style.display = "none";
     cards.push(el);
     document.getElementById("cards").append(el);
   }
@@ -184,6 +212,21 @@
   });
   cards.push(fxEditor);
   cards[fxIndex].before(fxEditor);
+
+  // And one for the first media card.
+  const mediaIndex = configs.findIndex(([c]) => c.type.includes("media"));
+  const mediaEditor = document.createElement("showtime-media-editor");
+  mediaEditor.className = "editor";
+  mediaEditor.setConfig(configs[mediaIndex][0]);
+  mediaEditor.addEventListener("config-changed", (ev) => {
+    log(`config ${JSON.stringify(ev.detail.config)}`);
+    try { cards[mediaIndex].setConfig(ev.detail.config); } catch (e) { log(String(e)); }
+    mediaEditor.setConfig(ev.detail.config);
+  });
+  cards.push(mediaEditor);
+  cards[mediaIndex].before(mediaEditor);
+  if (only === "media") fxEditor.style.display = "none";
+  if (only === "fx") mediaEditor.style.display = "none";
 
   // Toggle the fog machine's ready sensor from the console: window.fogReady(false).
   window.fogReady = (on) => { setState("binary_sensor.fog_machine_ready", { state: on ? "on" : "off" }); publish(); };
