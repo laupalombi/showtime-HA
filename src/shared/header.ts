@@ -13,6 +13,8 @@ export interface HeaderOptions {
   icon?: string;
   /** What sits on the right. Default: the light's power button. */
   end?: TemplateResult;
+  /** Text next to the icon. Default: the entity's name. */
+  label?: string;
 }
 
 /** Icon tile, device name and power button: the top row of every card. */
@@ -42,7 +44,7 @@ export const renderHeader = (hass: HomeAssistant, stateObj: HassEntity, options:
     <div class="header">
       <button class="identity" @click=${open} aria-label="${name}: ${toDevice ? "open device" : "more info"}">
         <span class="tile">${icon(options.icon ?? MDI_LED_STRIP, 20)}</span>
-        <span class="name">${name}</span>
+        <span class="name">${options.label ?? name}</span>
       </button>
       ${options.end ??
       html`<button class="power" aria-label="Power" aria-pressed=${on ? "true" : "false"} @click=${toggle}>

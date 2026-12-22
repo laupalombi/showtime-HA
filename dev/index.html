@@ -68,6 +68,15 @@
       next_rising: new Date(Date.now() + (15 * 60 + 4) * 60000).toISOString() } },
     "media_player.kitchen": { entity_id: "media_player.kitchen", state: "idle", attributes: {
       friendly_name: "Kitchen speaker", supported_features: 1 | 4 | 8 | 16 | 32 | 512 | 16384, volume_level: 0.3 } },
+    // For Showtime Trigger: an automation that ran 3 min ago, one 12 s ago, a scene and a script.
+    "automation.thunder_strike": { entity_id: "automation.thunder_strike", state: "on", attributes: {
+      friendly_name: "Thunder strike", last_triggered: new Date(Date.now() - 3 * 60000).toISOString() } },
+    "automation.lightning_flash": { entity_id: "automation.lightning_flash", state: "on", attributes: {
+      friendly_name: "Lightning flash", last_triggered: new Date(Date.now() - 12000).toISOString() } },
+    "scene.jump_scare": { entity_id: "scene.jump_scare", state: new Date(Date.now() - 42000).toISOString(), attributes: {
+      friendly_name: "Jump scare" } },
+    "script.coffin_pop": { entity_id: "script.coffin_pop", state: "off", attributes: {
+      friendly_name: "Coffin pop", last_triggered: new Date(Date.now() - 25 * 60000).toISOString() } },
   };
   const entities = {
     "light.porch": { entity_id: "light.porch", device_id: "wled", platform: "wled" },
@@ -110,6 +119,10 @@
       if (service === "volume_set") setState(id, { attributes: { volume_level: data.volume_level } });
       if (service === "volume_mute") setState(id, { attributes: { is_volume_muted: data.is_volume_muted } });
     }
+    if (domain === "automation" || domain === "script") {
+      setState(id, { attributes: { ...states[id].attributes, last_triggered: new Date().toISOString() } });
+    }
+    if (domain === "scene") setState(id, { state: new Date().toISOString() });
     if (domain === "number" || domain === "input_number") setState(id, { state: String(data.value) });
     if (domain === "homeassistant" || domain === "switch") {
       const on = service === "turn_on" || (service === "toggle" && states[id].state !== "on");
@@ -194,10 +207,18 @@
     [{ type: "custom:showtime-media-card", entity: "media_player.viktor", spinner: "cd", color: "ice_blue", size: "small" }],
     [{ type: "custom:showtime-media-card", entity: "media_player.viktor", size: "small" }],
     [{ type: "custom:showtime-media-card", entity: "media_player.viktor" }, "phone"],
+    [{ type: "custom:showtime-trigger-card", entity: "automation.thunder_strike" }],
+    [{ type: "custom:showtime-trigger-card", entity: "automation.lightning_flash", title: "Thunder strike" }],
+    [{ type: "custom:showtime-trigger-card", entity: "scene.jump_scare", glow: "pumpkin", cooldown: 0 }],
+    [{ type: "custom:showtime-trigger-card", entity: "script.coffin_pop", blocked: true }],
+    [{ type: "custom:showtime-trigger-card", entity: "automation.thunder_strike", size: "small" }],
+    [{ type: "custom:showtime-trigger-card", entity: "automation.lightning_flash", size: "small" }],
+    [{ type: "custom:showtime-trigger-card", entity: "script.coffin_pop", size: "small", blocked: true }],
+    [{ type: "custom:showtime-trigger-card", entity: "automation.thunder_strike" }, "phone"],
   ];
   // ?fx or ?media shows only those cards.
   const params = new URLSearchParams(location.search);
-  const only = ["fx", "media", "conditions"].find((k) => params.has(k));
+  const only = ["fx", "media", "conditions", "trigger"].find((k) => params.has(k));
   const fxOnly = Boolean(only);
   for (const [config, cls] of configs) {
     const el = document.createElement(config.type.replace("custom:", ""));
@@ -270,7 +291,19 @@
   });
   cards.push(condEditor);
   cards[condIndex].before(condEditor);
-  for (const [name, el] of [["fx", fxEditor], ["media", mediaEditor], ["conditions", condEditor]]) {
+  // And one for the first trigger card.
+  const trigIndex = configs.findIndex(([c]) => c.type.includes("trigger"));
+  const trigEditor = document.createElement("showtime-trigger-editor");
+  trigEditor.className = "editor";
+  trigEditor.setConfig(configs[trigIndex][0]);
+  trigEditor.addEventListener("config-changed", (ev) => {
+    log(`config ${JSON.stringify(ev.detail.config)}`);
+    try { cards[trigIndex].setConfig(ev.detail.config); } catch (e) { log(String(e)); }
+    trigEditor.setConfig(ev.detail.config);
+  });
+  cards.push(trigEditor);
+  cards[trigIndex].before(trigEditor);
+  for (const [name, el] of [["fx", fxEditor], ["media", mediaEditor], ["conditions", condEditor], ["trigger", trigEditor]]) {
     if (only && only !== name) el.style.display = "none";
   }
 

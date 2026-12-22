@@ -3,10 +3,12 @@ import "./setlist/showtime-setlist-card";
 import "./fx/showtime-fx-card";
 import "./media/showtime-media-card";
 import "./conditions/showtime-conditions-card";
+import "./trigger/showtime-trigger-card";
 import { FX_DOMAINS } from "./fx/fx";
 import { loadFonts } from "./shared/fonts";
 import type { HomeAssistant } from "./shared/ha-types";
 import { buildLightModel } from "./shared/light-model";
+import { TRIGGER_DOMAINS } from "./trigger/trigger";
 
 const light = (hass: HomeAssistant, entityId: string) => {
   const stateObj = entityId.startsWith("light.") ? hass.states[entityId] : undefined;
@@ -80,13 +82,26 @@ addCards(
   {
     type: "showtime-conditions-card",
     name: "Showtime Conditions",
-    description: "A title card for the top of a show dashboard: sunset, wind, rain and temperature, checked against your limits.",
+    description: "A title card for the top of a show dashboard: a countdown to the show, and the sun, wind and rain checked against your ranges.",
     preview: true,
     getEntitySuggestion: (hass, entityId) =>
       entityId.startsWith("weather.") && hass.states[entityId]
         ? [
             { config: { type: "custom:showtime-conditions-card", entity: entityId } },
             { label: "Small", config: { type: "custom:showtime-conditions-card", entity: entityId, size: "small" } },
+          ]
+        : null,
+  },
+  {
+    type: "showtime-trigger-card",
+    name: "Showtime Trigger",
+    description: "One keycap that runs an automation or script, or applies a scene, with a cooldown and a block switch.",
+    preview: true,
+    getEntitySuggestion: (hass, entityId) =>
+      TRIGGER_DOMAINS.includes(entityId.split(".")[0]) && hass.states[entityId]
+        ? [
+            { config: { type: "custom:showtime-trigger-card", entity: entityId } },
+            { label: "Small", config: { type: "custom:showtime-trigger-card", entity: entityId, size: "small" } },
           ]
         : null,
   },

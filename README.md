@@ -7,6 +7,7 @@ Home Assistant dashboard cards for running a show:
 - **Showtime FX** (`custom:showtime-fx-card`): one big button for a special effect.
 - **Showtime Media** (`custom:showtime-media-card`): a media player with a spinning record and an equalizer.
 - **Showtime Conditions** (`custom:showtime-conditions-card`): a title card with a countdown to the show that checks the sun, wind and rain.
+- **Showtime Trigger** (`custom:showtime-trigger-card`): one keycap that runs an automation or script, or applies a scene.
 
 The light cards work with WLED, Philips Hue and any light that has effects.
 
@@ -75,6 +76,20 @@ sunset, and the card says **Not dark yet** or **Too dark** when they don't fit.
 It needs a `weather` entity; sunrise and sunset come from `sun.sun`. The small size is one row: the
 title, the values as chips, the countdown and the status. The card has no glow, so it doesn't compete
 with the cards below it.
+
+### Showtime Trigger
+
+One big keycap for an automation, script or scene. Tap **Go** once: it triggers the automation, starts
+the script or applies the scene. The card shows when it last ran ("42 s ago", then "3 min ago").
+
+- **Cooldown** (30 s by default): after a run, the key stays pressed down, turns grey and fills up with
+  the countdown until it is ready again. It counts from the last run Home Assistant reports, so every
+  screen cools down together. It can be switched off.
+- **Block the button:** a switch in the card's configuration. The key sinks flat with a lock and can't be
+  pressed, to avoid accidental triggers.
+
+It glows in one of five colors: Storm, Pumpkin, Toxic, Blood or Ghost. The small size is one row: the
+name, the status and last run, and a smaller key.
 
 ### Lights
 

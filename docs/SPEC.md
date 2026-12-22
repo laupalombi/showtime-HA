@@ -87,6 +87,27 @@ From the canvas notes "Light v2 · white, high contrast" and the L2 artboards. D
   (drag, switches), Good range (wind and rain min/max, Daylight choice).
 - Suggested in "By entity" for weather entities, large and small.
 
+## Showtime Trigger (as built)
+
+- `custom:showtime-trigger-card`, entity `automation.*`, `script.*` or `scene.*`.
+  Fires with `automation.trigger`, `script.turn_on` (doesn't wait for the script) or `scene.turn_on`.
+- Header: type icon and label (Automation, Script, Scene; opens the device page or more info) and a
+  status pill: Ready (green), Cooling down, Blocked, Unavailable (grey). Name below, 30 px regular.
+- Last run: automation and script `last_triggered`, scene state. "42 s ago" under a minute, then
+  "3 min ago", "2 h ago", "4 d ago"; "Never". Ticks every second while recent or cooling down.
+- Cooldown chip "Cooldown 30 s" / "No cooldown" (just "30 s" / "None" below 480 px); hidden when blocked.
+- The keycap (scaled ~0.8 from the design: 56 px cap, 7 px side): ready, the cap stands tall in the glow
+  gradient with "Go" and "Tap to run" / "Tap to apply"; it sinks while pressed. Cooling down: pressed
+  (3 px side), grey, fills left to right with the elapsed share of the wait in the glow color, "18 s",
+  "Until ready". Blocked: flat (2 px side), lock, "Blocked", "In card settings".
+- `cooldown` seconds (default 30, 0 = none, step 5, up to 600), counted from the reported last run, so
+  every screen cools down together; this screen's tap counts until Home Assistant reports the run.
+- `blocked: true` sinks the key; the glow turns warm grey.
+- `glow`: storm (default), pumpkin, toxic, blood, ghost (pale blue glow, white key).
+- Small: header row, name, status pill and a last-run chip (history icon), a 120 px key without the hint.
+- Below 400 px the key takes its own row under Last run.
+- Suggested in "By entity" for automations, scripts and scenes, large and small.
+
 ## Shared visual language ("Glow")
 - Card: radius 40 (phone 32), padding 24 (phone 16), gap 24 (phone 18).
 - Background = 3 radial glows from the playing preset's colors over a base:
