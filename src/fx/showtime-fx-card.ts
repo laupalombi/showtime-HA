@@ -10,6 +10,7 @@ import {
   MDI_FIRE,
   MDI_GESTURE_TAP,
   MDI_GESTURE_TAP_HOLD,
+  MDI_LASER_POINTER,
   MDI_LOCK,
   MDI_LOCK_OPEN_VARIANT,
   MDI_PARTY_POPPER,
@@ -18,6 +19,7 @@ import {
   MDI_THERMOMETER,
   MDI_TIMER_OUTLINE,
   MDI_TIMER_SAND_COMPLETE,
+  MDI_TOGGLE_SWITCH,
   MDI_WEATHER_FOG,
 } from "../shared/icons";
 import { performStyles } from "../shared/perform";
@@ -29,11 +31,13 @@ import {
   type Glow,
   glowOf,
   HOLD_MS,
+  hours,
   isMomentary,
   isUnavailable,
   maxRunTime,
   runTimes,
   seconds,
+  startMode,
   turnOff,
   turnOn,
 } from "./fx";
@@ -45,7 +49,68 @@ const GLOW_ICONS: Record<Glow, string> = {
   bubbles: MDI_CHART_BUBBLE,
   snow: MDI_SNOWFLAKE,
   confetti: MDI_PARTY_POPPER,
+  laser: MDI_LASER_POINTER,
 };
+
+/** A small, fixed random generator, so the effect looks the same on every render. */
+const seeded = (seed: number) => () => {
+  seed = (seed * 9301 + 49297) % 233280;
+  return seed / 233280;
+};
+
+/** The effect playing inside the ON half: snow falling, laser beams, bubbles, flames, fog, confetti. */
+const PARTICLES: Record<Glow, string[]> = (() => {
+  const make = (count: number, seed: number, fn: (r: () => number, i: number) => string) => {
+    const r = seeded(seed);
+    return Array.from({ length: count }, (_, i) => fn(r, i));
+  };
+  const pct = (r: () => number) => `${Math.round(r() * 96)}%`;
+  const time = (r: () => number, min: number, span: number) => {
+    const d = min + r() * span;
+    return `${d.toFixed(1)}s linear -${(r() * d).toFixed(1)}s infinite`;
+  };
+  const beamColors = ["#39FF14", "#00E5FF", "#B6FF00"];
+  const confetti = ["#FFD60A", "#FF5CD6", "#7DE3FF", "#39D353"];
+  const flame = ["#FF4D00", "#FFD60A", "#FF9F1C"];
+  return {
+    snow: make(22, 7, (r) => {
+      const size = 4 + Math.round(r() * 5);
+      return `left:${pct(r)};top:-10px;width:${size}px;height:${size}px;border-radius:99px;background:#fff;
+        box-shadow:0 0 6px rgba(255,255,255,0.9);animation:st-fall ${time(r, 2.4, 2)}`;
+    }),
+    laser: make(7, 3, (r, i) => {
+      const c = beamColors[i % beamColors.length];
+      const d = 2 + r() * 2.4;
+      return `left:${pct(r)};bottom:-20%;width:2px;height:160%;background:linear-gradient(to top, ${c}, rgba(255,255,255,0));
+        box-shadow:0 0 8px ${c};transform-origin:bottom center;
+        animation:st-sweep ${d.toFixed(1)}s ease-in-out -${(r() * d).toFixed(1)}s infinite alternate`;
+    }),
+    bubbles: make(12, 5, (r) => {
+      const size = 11 + Math.round(r() * 16);
+      return `left:${pct(r)};bottom:-30px;width:${size}px;height:${size}px;border-radius:99px;
+        background:radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9) 0 12%, rgba(255,255,255,0.15) 40%, rgba(255,255,255,0.05) 70%);
+        box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.8);animation:st-rise ${time(r, 2.6, 2)}`;
+    }),
+    fire: make(12, 11, (r, i) => {
+      const w = 28 + Math.round(r() * 22);
+      return `left:${pct(r)};bottom:-20px;width:${w}px;height:${Math.round(w * 1.4)}px;
+        border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;
+        background:radial-gradient(circle at 50% 70%, #FFF3C4 0, ${flame[i % 3]} 45%, rgba(255,46,46,0) 75%);
+        filter:blur(1px);animation:st-flame ${time(r, 0.9, 0.8)}`;
+    }),
+    fog: make(6, 13, (r) => {
+      const w = 120 + Math.round(r() * 120);
+      return `left:${Math.round(r() * 60) - 10}%;top:${Math.round(r() * 80)}%;width:${w}px;height:${Math.round(w / 2)}px;
+        border-radius:99px;background:rgba(255,255,255,0.55);filter:blur(18px);
+        animation:st-drift ${(5 + r() * 3).toFixed(1)}s ease-in-out -${(r() * 5).toFixed(1)}s infinite alternate`;
+    }),
+    confetti: make(20, 17, (r, i) => {
+      const size = 5 + Math.round(r() * 4);
+      return `left:${pct(r)};top:-10px;width:${size}px;height:${Math.round(size * 0.5)}px;border-radius:1px;
+        background:${confetti[i % confetti.length]};animation:st-fall ${time(r, 2.2, 1.8)}`;
+    }),
+  };
+})();
 
 /** How long to trust this screen over Home Assistant right after starting or stopping. */
 const CATCH_UP_MS = 2000;
@@ -130,7 +195,7 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
   }
 
   private get runTime(): number {
-    if (this.config?.size === "small" || this.config?.start_mode === "tap") return defaultRunTime(this.config!);
+    if (this.config?.size === "small" || startMode(this.config!) === "tap") return defaultRunTime(this.config!);
     return this._runTime ?? defaultRunTime(this.config!);
   }
 
@@ -152,6 +217,11 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
     const config = this.config!;
     const now = this._now;
     if (isUnavailable(stateObj)) return { phase: "unavailable" };
+    if (startMode(config) === "switch") {
+      if (this.isOn(stateObj)) return { phase: "running", elapsed: Math.max(0, (now - this.startedAt(stateObj)) / 1000) };
+      const ready = config.ready_sensor ? this.hass!.states[config.ready_sensor]?.state === "on" : true;
+      return { phase: ready ? "ready" : "heating" };
+    }
     const max = maxRunTime(config);
     if (this.isOn(stateObj)) {
       const start = this.startedAt(stateObj);
@@ -179,8 +249,12 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
 
   protected willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
-    if (!changed.has("hass") || !this.config) return;
+    if (!this.config) return;
     const stateObj = this.stateObj;
+    // Off, a switch card goes plain in dark mode too, like the design.
+    this.plain =
+      startMode(this.config) === "switch" && !!stateObj && !!this.hass && this.status(stateObj).phase !== "running";
+    if (!changed.has("hass")) return;
     // Turned off elsewhere (or by its own automation): forget the run started here.
     if (stateObj && !isMomentary(stateObj.entity_id) && stateObj.state !== "on" && this._startedAt !== undefined) {
       if (Date.now() - this._startedAt > CATCH_UP_MS) this._forgetRun();
@@ -194,13 +268,18 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
     if (!stateObj || !this.config) return this._stopTicking();
     const phase = this.status(stateObj).phase;
     const timed = phase === "running" || phase === "cooldown" || (this._armedUntil ?? 0) > Date.now();
-    if (timed) this._startTicking();
+    // The switch only shows minutes: once a second is plenty.
+    if (timed) this._startTicking(startMode(this.config) === "switch" ? 1000 : 100);
     else this._stopTicking();
   }
 
-  private _startTicking(): void {
-    if (this._tick !== undefined) return;
-    this._tick = window.setInterval(() => this._onTick(), 100);
+  private _tickMs = 0;
+
+  private _startTicking(ms: number): void {
+    if (this._tick !== undefined && this._tickMs === ms) return;
+    this._stopTicking();
+    this._tickMs = ms;
+    this._tick = window.setInterval(() => this._onTick(), ms);
   }
 
   private _stopTicking(): void {
@@ -215,6 +294,12 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
     if (!stateObj || !this.config) return;
     if (this._armedUntil && this._armedUntil <= this._now) this._armedUntil = undefined;
     if (!this.isOn(stateObj)) return;
+    if (startMode(this.config) === "switch") {
+      // Every open screen switches it off after the set time, wherever it was switched on.
+      const after = this.config.auto_off ?? 0;
+      if (after && this._now - this.startedAt(stateObj) >= after * 1000) this.stop();
+      return;
+    }
     // The run started here is over.
     if (this._endsAt !== undefined && this._now >= this._endsAt) return this.stop();
     // Every open screen enforces the maximum, wherever the run started.
@@ -245,6 +330,18 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
     this._endsAt = undefined;
   }
 
+  private switchOn(stateObj: HassEntity): void {
+    if (this.status(stateObj).phase !== "ready") return;
+    this._startedAt = Date.now();
+    this._endsAt = undefined;
+    this._now = Date.now();
+    turnOn(this.hass!, this.entityId);
+  }
+
+  private switchOff(stateObj: HassEntity): void {
+    if (this.isOn(stateObj)) this.stop();
+  }
+
   private arm(): void {
     this._armedUntil = Date.now() + ARM_SECONDS * 1000;
     this._now = Date.now();
@@ -265,7 +362,7 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
     if (phase === "locked" && this.config?.size === "small") return this.arm();
     if (phase !== "ready") return;
     this._pressStopped = false;
-    const mode = this.config!.start_mode ?? "tap_hold";
+    const mode = startMode(this.config!);
     if (mode === "tap") return this.start();
     // Hold, or not yet known: run until released (or the maximum).
     this._pressAt = Date.now();
@@ -276,7 +373,7 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
     const pressAt = this._pressAt;
     this._pressAt = undefined;
     if (pressAt === undefined || this._pressStopped) return;
-    const mode = this.config!.start_mode ?? "tap_hold";
+    const mode = startMode(this.config!);
     const held = Date.now() - pressAt >= HOLD_MS;
     if (mode === "tap_hold" && !held) {
       // A tap: run for the run time, counted from the press.
@@ -313,7 +410,11 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
   /** On light cards, a disarmed or unavailable effect has no glow. */
   protected glowOff(colors: Triad): boolean {
     const stateObj = this.stateObj;
-    return colors === OFF_GLOW || (!!stateObj && this.status(stateObj).phase === "locked");
+    if (colors === OFF_GLOW || !stateObj) return true;
+    const phase = this.status(stateObj).phase;
+    // Off, a switch card goes plain like other cards that are off.
+    if (startMode(this.config!) === "switch") return phase !== "running";
+    return phase === "locked";
   }
 
   protected renderContent(stateObj: HassEntity): TemplateResult {
@@ -328,6 +429,13 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
 
   private statusPill(status: Status): TemplateResult {
     const dark = this.hasAttribute("dark");
+    if (startMode(this.config!) === "switch" && (status.phase === "ready" || status.phase === "running")) {
+      const on = status.phase === "running";
+      const color = on ? glowOf(this.config!).gradient[0] : "#9A9A9A";
+      return html`<span class="status" role="status">
+        <span class="lamp" style="background:${color};box-shadow:0 0 8px ${color}"></span>${on ? "On" : "Off"}
+      </span>`;
+    }
     const [label, color]: [string, string] = (
       {
         unavailable: ["Unavailable", "#9A9A9A"],
@@ -345,11 +453,16 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
 
   private chips(): TemplateResult[] {
     const config = this.config!;
-    const mode = config.start_mode ?? "tap_hold";
+    const mode = startMode(config);
     const max = maxRunTime(config);
     const chip = (path: string, label: string) =>
       html`<span class="chip">${icon(path, 18)}${label}</span>`;
     const out: TemplateResult[] = [];
+    if (mode === "switch") {
+      out.push(chip(MDI_TOGGLE_SWITCH, "Stays on until switched off"));
+      if (config.auto_off) out.push(chip(MDI_TIMER_OUTLINE, `Off after ${hours(config.auto_off)}`));
+      return out;
+    }
     if (mode === "tap_hold") {
       out.push(chip(MDI_TIMER_OUTLINE, `Tap: ${seconds(this.runTime)}`));
       out.push(chip(MDI_GESTURE_TAP_HOLD, "Hold: keep going"));
@@ -363,7 +476,7 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
   /** The big round button's look and words for each phase. */
   private face(status: Status, small: boolean): { path: string; label: string; sub?: string; live: boolean } {
     const config = this.config!;
-    const mode = config.start_mode ?? "tap_hold";
+    const mode = startMode(config);
     const glowIcon = GLOW_ICONS[glowOf(config).key];
     switch (status.phase) {
       case "running": {
@@ -435,10 +548,75 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
     `;
   }
 
+  private time(ms: number): string {
+    const format = this.hass!.locale.time_format;
+    return new Date(ms).toLocaleTimeString(this.hass!.locale.language, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: format === "12" ? true : format === "24" ? false : undefined,
+    });
+  }
+
+  /** "On since 21:04 · 14 min", or what switching it on will do. Short: just "14 min". */
+  private since(status: Status, short = false): string {
+    const after = this.config!.auto_off ?? 0;
+    if (status.phase === "heating") return "Heating up. ON waits until it is ready.";
+    if (status.phase === "unavailable") return "The device is unavailable.";
+    if (status.phase !== "running")
+      return after ? `Off. Switch it on and it switches off after ${hours(after)}.` : "Off. Switch it on and it stays on.";
+    const start = this.startedAt(this.stateObj!);
+    const mins = Math.floor((this._now - start) / 60000);
+    const span = mins < 1 ? "just now" : mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`;
+    if (short) return span;
+    const off = after ? ` · off at ${this.time(start + after * 1000)}` : "";
+    return `On since ${this.time(start)} · ${span}${off}`;
+  }
+
+  /** The rocker: ON on top, OFF below. The half that is pressed in shows the state. */
+  private renderRocker(stateObj: HassEntity, status: Status, small: boolean): TemplateResult {
+    const glow = glowOf(this.config!);
+    const on = status.phase === "running";
+    const usable = status.phase === "ready" || on;
+    const onFill = on
+      ? `background: radial-gradient(circle at 35% 28%, rgba(255,255,255,0.55) 0, rgba(255,255,255,0) 38%),
+          linear-gradient(160deg, ${glow.gradient[0]}, ${glow.gradient[1]});`
+      : "";
+    const plate = on ? `box-shadow: 0 0 ${small ? 40 : 60}px -12px ${withAlpha(glow.gradient[0], 0.9)}, inset 0 0 0 1px var(--st-line);` : "";
+    return html`
+      <div class="rocker ${on ? "on" : "off"}" role="group" aria-label="On and off switch" style=${plate}>
+        <div class="halves">
+          <button
+            class="half up"
+            style=${onFill}
+            aria-pressed=${on ? "true" : "false"}
+            aria-label="Switch on"
+            aria-disabled=${usable ? "false" : "true"}
+            @click=${() => this.switchOn(stateObj)}
+          >
+            ${on
+              ? html`<span class="fx" aria-hidden="true">${PARTICLES[glow.key].map((css) => html`<span style=${css}></span>`)}</span>`
+              : nothing}
+            ${small ? nothing : html`<span class="ico">${icon(GLOW_ICONS[glow.key], 28)}</span>`}
+            <span class="word">ON</span>
+          </button>
+          <button
+            class="half down"
+            aria-pressed=${on ? "false" : "true"}
+            aria-label="Switch off"
+            aria-disabled=${on ? "false" : "true"}
+            @click=${() => this.switchOff(stateObj)}
+          >
+            <span class="word">OFF</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
   private renderPicker(status: Status): TemplateResult | typeof nothing {
     const config = this.config!;
     const times = runTimes(config);
-    if ((config.start_mode ?? "tap_hold") !== "tap_hold" || times.length < 2) return nothing;
+    if ((startMode(config)) !== "tap_hold" || times.length < 2) return nothing;
     const busy = status.phase === "running";
     return html`
       <div class="picker" role="group" aria-label="Run time">
@@ -474,16 +652,23 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
           <div class="chips" role="group" aria-label="Settings">${this.chips()}</div>
         </div>
       </div>
-      <div class="stage">${this.renderButton(stateObj, status, false)}</div>
-      ${this.renderPicker(status)} ${this.renderArm(status)}
+      ${startMode(this.config!) === "switch"
+        ? html`<div class="stage">${this.renderRocker(stateObj, status, false)}</div>
+            <span class="since" aria-live="polite">${this.since(status)}</span>`
+        : html`<div class="stage">${this.renderButton(stateObj, status, false)}</div>
+            ${this.renderPicker(status)} ${this.renderArm(status)}`}
     `;
   }
 
   private renderSmall(stateObj: HassEntity, status: Status): TemplateResult {
     const config = this.config!;
-    const mode = config.start_mode ?? "tap_hold";
+    const mode = startMode(config);
     const chip =
-      mode === "tap_hold"
+      mode === "switch"
+        ? status.phase === "running"
+          ? html`<span class="chip">${icon(MDI_TIMER_OUTLINE, 18)}${this.since(status, true)}</span>`
+          : html`<span class="chip">${icon(MDI_TOGGLE_SWITCH, 18)}Stays on</span>`
+        : mode === "tap_hold"
         ? html`<span class="chip">${icon(MDI_TIMER_OUTLINE, 18)}${seconds(this.runTime)}</span>`
         : html`<span class="chip">${icon(mode === "hold" ? MDI_GESTURE_TAP_HOLD : MDI_GESTURE_TAP, 18)}${mode === "hold" ? "Hold" : "Tap"}</span>`;
     return html`
@@ -493,7 +678,7 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
           <h1 class="one-line">${this.heading}</h1>
           <div class="chips">${this.statusPill(status)} ${chip}</div>
         </div>
-        ${this.renderButton(stateObj, status, true)}
+        ${mode === "switch" ? this.renderRocker(stateObj, status, true) : this.renderButton(stateObj, status, true)}
       </div>
     `;
   }
@@ -553,6 +738,57 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
       .arm.off, :host(:not([dark])) .arm.off { background: var(--st-surface); color: var(--st-text); box-shadow: inset 0 0 0 1px var(--st-line); }
       .arm .left { font-weight: 600; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
 
+      /* The rocker switch */
+      .rocker {
+        width: 240px; max-width: 100%; box-sizing: border-box; padding: 8px; border-radius: 34px;
+        background: var(--st-surface); box-shadow: inset 0 0 0 1px var(--st-line); transition: box-shadow 0.4s;
+      }
+      .halves {
+        border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; gap: 1px;
+        background: var(--st-line);
+      }
+      .half {
+        position: relative; overflow: hidden; height: 96px; border: 0; padding: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        transition: background 0.25s, box-shadow 0.25s, color 0.25s;
+      }
+      .half .word, .half .ico { position: relative; display: flex; }
+      .half .word { font-size: 26px; line-height: 1; font-weight: 800; letter-spacing: 0.06em; }
+      .half[aria-disabled="true"] { cursor: default; }
+      /* Raised: the half you can press. Sunk: the half that is pressed in. */
+      .half[aria-pressed="false"] {
+        background: linear-gradient(180deg, #ffffff, #eeeeee); color: var(--st-text-2);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 6px 10px -6px rgba(0,0,0,0.5);
+      }
+      :host([dark]) .half[aria-pressed="false"] { background: linear-gradient(180deg, #3c3c3c, #2e2e2e); color: #b8b8b8; }
+      .half.down[aria-pressed="true"] {
+        background: #e2e2e2; color: var(--st-text); box-shadow: inset 0 -10px 18px -6px rgba(0,0,0,0.35);
+      }
+      :host([dark]) .half.down[aria-pressed="true"] { background: #161616; }
+      .half.up[aria-pressed="true"] { color: #0b0b0b; box-shadow: inset 0 10px 18px -6px rgba(0,0,0,0.35); }
+      .fx { position: absolute; inset: 0; pointer-events: none; }
+      .fx span { position: absolute; }
+      .since { text-align: center; font-size: 13px; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
+      @keyframes st-fall { from { transform: translateY(-24px); } to { transform: translateY(300px); } }
+      @keyframes st-rise {
+        0% { transform: translateY(40px) scale(0.6); opacity: 0; } 20% { opacity: 1; }
+        100% { transform: translateY(-280px) scale(1.15); opacity: 0; }
+      }
+      @keyframes st-flame {
+        0% { transform: translateY(30px) scale(0.7); opacity: 0; } 25% { opacity: 1; }
+        100% { transform: translateY(-200px) scale(1.3); opacity: 0; }
+      }
+      @keyframes st-drift {
+        0% { transform: translateX(-40%); opacity: 0.25; } 50% { opacity: 0.7; }
+        100% { transform: translateX(40%); opacity: 0.25; }
+      }
+      @keyframes st-sweep { from { transform: rotate(-25deg); } to { transform: rotate(25deg); } }
+      @media (prefers-reduced-motion: reduce) { .fx span { animation: none !important; } }
+      .small .rocker { width: 84px; padding: 5px; border-radius: 22px; flex-shrink: 0; }
+      .small .halves { border-radius: 17px; }
+      .small .half { height: 48px; }
+      .small .half .word { font-size: 13px; }
+
       .small { display: flex; align-items: center; gap: 12px; }
       .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
       .small h1.one-line {
@@ -577,6 +813,9 @@ export class ShowtimeFxCard extends ShowtimeBaseCard<FxConfig> {
       }
       /* Half a narrow section. */
       @container (max-width: 240px) {
+        .rocker { width: 180px; }
+        .half { height: 76px; }
+        .half .word { font-size: 20px; }
         .ring { width: 124px; height: 124px; }
         .go { width: 112px; height: 112px; }
         .go svg { width: 24px; height: 24px; }

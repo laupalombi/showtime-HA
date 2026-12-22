@@ -231,6 +231,8 @@ Designs: the Showtime FX artboards on the canvas (dark, light, small, configurat
     A longer press runs it until release.
   - `tap`: tap starts, tap again stops.
   - `hold`: runs while pressed.
+  - `switch` (On and off): a rocker switch instead of the button, see below. Buttons have no off, so they fall
+    back to `tap` and the editor doesn't offer it for them.
 - Run times (`run_times`, up to 4, default 3, 8, 15, 30 s; `default_run_time`): a picker under the button on the
   large card, tap and hold only. The small card uses the default only.
 - While running, the ring around the button fills and the button shows the seconds left. Tapping it stops.
@@ -239,7 +241,19 @@ Designs: the Showtime FX artboards on the canvas (dark, light, small, configurat
   - `max_run_time` (default 30, 0 = off): every open screen turns it off once it has run this long, wherever it started.
   - `cooldown` (seconds, default off): counted from when it turned off, so every screen agrees.
   - `ready_sensor`: a binary sensor. While it is off the card shows Heating up and Start is disabled.
-- Glow colors (`glow`): fog, fire, bubbles, snow, confetti. Snow's card glow is pale blue: white vanished on the light card.
+- Glow colors (`glow`): fog, fire, bubbles, snow, confetti, laser (#39FF14 to #00E5FF). Snow's card glow is pale blue:
+  white vanished on the light card. Confetti isn't in the newest configuration design; it stays for existing cards.
+- On and off (`start_mode: switch`), from the "Showtime FX · On and off" artboards:
+  - A rocker, ON on top and OFF below, 240 px wide with 96 px halves (small 84 px with 48 px halves). The half that
+    is pressed in shows the state: sunk and dark, the other raised.
+  - On: the ON half fills with the glow gradient and plays the effect (snow falling, laser beams, bubbles, flames,
+    fog, confetti; still with reduced motion). The card glows. The line under it: "On since 21:04 · 14 min", plus
+    "off at 23:04" when it switches off by itself. Small: a chip with the time on.
+  - Off: the OFF half is pressed in and the card is plain, in dark mode too. "Off. Switch it on and it stays on."
+  - Status pill: On or Off. Chips: "Stays on until switched off", and "Off after 2 h" when set.
+  - No run times, arm, maximum or cooldown. The ready sensor still holds ON back while heating up.
+  - `auto_off` (seconds, default off; the editor starts at 2 h, steps of 30 min, up to 24 h): every open screen
+    switches it off once it has been on this long, wherever it was switched on. With no screen open, it stays on.
 - Sizes: button 164 px in a 180 px ring (phone 146/160, under 240 px 112/124), small 86/96.
 - Limits: the screen that started a tap run stops it. If that screen closes mid-run, the maximum run time on any other
   open screen stops it; with no screen open, nothing does. The editor warns when the maximum is off.

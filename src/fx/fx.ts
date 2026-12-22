@@ -2,8 +2,9 @@ import type { Triad } from "../shared/colors";
 import type { BaseConfig } from "../shared/base-card";
 import type { HassEntity, HomeAssistant } from "../shared/ha-types";
 
-export type Glow = "fog" | "fire" | "bubbles" | "snow" | "confetti";
-export type StartMode = "tap_hold" | "tap" | "hold";
+export type Glow = "fog" | "fire" | "bubbles" | "snow" | "confetti" | "laser";
+/** "switch": a rocker that turns it on and leaves it on, for machines that should stay on. */
+export type StartMode = "tap_hold" | "tap" | "hold" | "switch";
 
 export interface FxConfig extends BaseConfig {
   size?: "large" | "small";
@@ -21,10 +22,14 @@ export interface FxConfig extends BaseConfig {
   cooldown?: number;
   /** A binary sensor that is on when the machine is ready, such as a fog machine that has heated up. */
   ready_sensor?: string;
+  /** On and off only: switches it off by itself after this many seconds. 0 or unset: stays on. */
+  auto_off?: number;
 }
 
 export const DEFAULT_RUN_TIMES = [3, 8, 15, 30];
 export const DEFAULT_MAX = 30;
+/** "Switch off by itself" starts at 2 h. */
+export const DEFAULT_AUTO_OFF = 7200;
 export const ARM_SECONDS = 30;
 /** Pressing shorter than this is a tap, longer is a hold. */
 export const HOLD_MS = 400;
@@ -39,6 +44,7 @@ export const GLOWS: { key: Glow; label: string; gradient: [string, string]; glow
   // White would vanish on the light card, so the snow glow is a pale blue.
   { key: "snow", label: "Snow", gradient: ["#FFFFFF", "#CFE6FF"], glow: ["#CFE6FF", "#9CC8FF", "#CFE6FF"] },
   { key: "confetti", label: "Confetti", gradient: ["#FFD60A", "#FF5CD6"], glow: ["#FFD60A", "#FF5CD6", "#FFD60A"] },
+  { key: "laser", label: "Laser", gradient: ["#39FF14", "#00E5FF"], glow: ["#39FF14", "#00E5FF", "#39FF14"] },
 ];
 
 export const glowOf = (config: FxConfig) => GLOWS.find((g) => g.key === config.glow) ?? GLOWS[0];
@@ -70,6 +76,19 @@ export const turnOn = (hass: HomeAssistant, entityId: string) => {
 export const turnOff = (hass: HomeAssistant, entityId: string) => {
   if (isMomentary(entityId)) return Promise.resolve();
   return hass.callService("homeassistant", "turn_off", undefined, { entity_id: entityId });
+};
+
+/** The rocker needs something with an on and an off: buttons fall back to Tap only. */
+export const startMode = (config: FxConfig): StartMode => {
+  const mode = config.start_mode ?? "tap_hold";
+  return mode === "switch" && config.entity && isMomentary(config.entity) ? "tap" : mode;
+};
+
+/** "30 min", "2 h", "1 h 30 min". */
+export const hours = (s: number) => {
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} min`;
+  return m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`;
 };
 
 export const isUnavailable = (stateObj: HassEntity) => ["unavailable", "unknown"].includes(stateObj.state) && !isMomentary(stateObj.entity_id);

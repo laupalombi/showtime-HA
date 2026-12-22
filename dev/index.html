@@ -53,6 +53,11 @@
       attributes: { friendly_name: "Bubble machine" } },
     "switch.flame_jets": { entity_id: "switch.flame_jets", state: "off", last_changed: "2026-01-01T00:00:00Z",
       attributes: { friendly_name: "Flame jets" } },
+    // Machines that stay on, for On and off.
+    "switch.snow_machine": { entity_id: "switch.snow_machine", state: "on",
+      last_changed: new Date(Date.now() - 14 * 60000).toISOString(), attributes: { friendly_name: "Snow machine" } },
+    "switch.laser_projector": { entity_id: "switch.laser_projector", state: "off", last_changed: "2026-01-01T00:00:00Z",
+      attributes: { friendly_name: "Laser projector" } },
     // A media player for Showtime Media. The cover is an SVG, so "From the cover" has colors to read.
     "media_player.viktor": { entity_id: "media_player.viktor", state: "playing", attributes: {
       friendly_name: "Viktor", supported_features: 1 | 4 | 8 | 16 | 32 | 512 | 16384,
@@ -178,6 +183,14 @@
          { preset: "Aurora", fade: 3 }, { preset: "Red strobe", fade: 0, next_after: 5 }, { preset: "Rainbow chase" },
          { preset: "Fireplace", fade: 3 }, { preset: "Ocean", next_after: 30 }, { preset: "Twinkle" }] }],
     [{ type: "custom:showtime-setlist-card", entity: "light.porch", cues: [] }],
+    [{ type: "custom:showtime-fx-card", entity: "switch.snow_machine", title: "Let it snow", glow: "snow", start_mode: "switch",
+       auto_off: 7200 }],
+    [{ type: "custom:showtime-fx-card", entity: "switch.laser_projector", title: "Laser sky", glow: "laser", start_mode: "switch" }],
+    [{ type: "custom:showtime-fx-card", entity: "switch.snow_machine", title: "Let it snow", glow: "snow", start_mode: "switch",
+       size: "small" }],
+    [{ type: "custom:showtime-fx-card", entity: "switch.laser_projector", title: "Laser sky", glow: "laser", start_mode: "switch",
+       size: "small" }],
+    [{ type: "custom:showtime-fx-card", entity: "switch.laser_projector", title: "Laser sky", glow: "laser", start_mode: "switch" }, "phone"],
     [{ type: "custom:showtime-fx-card", entity: "switch.fog_machine", title: "Graveyard fog", glow: "fog",
        ready_sensor: "binary_sensor.fog_machine_ready" }],
     [{ type: "custom:showtime-fx-card", entity: "switch.bubble_machine", title: "Bubble storm", glow: "bubbles", start_mode: "hold" }],

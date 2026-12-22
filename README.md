@@ -4,7 +4,7 @@ Home Assistant dashboard cards for running a show:
 
 - **Showtime Board** (`custom:showtime-board-card`): presets, color keys, faders and quick actions.
 - **Showtime Setlist** (`custom:showtime-setlist-card`): run a show in order, one cue at a time, with a big Go button.
-- **Showtime FX** (`custom:showtime-fx-card`): one big button for a special effect.
+- **Showtime FX** (`custom:showtime-fx-card`): one big button for a special effect, or an on and off switch for machines that stay on.
 - **Showtime Media** (`custom:showtime-media-card`): a media player with a spinning record and an equalizer.
 - **Showtime Conditions** (`custom:showtime-conditions-card`): a title card with a countdown to the show that checks the sun, wind and rain.
 - **Showtime Trigger** (`custom:showtime-trigger-card`): one keycap that runs an automation or script, or applies a scene.
@@ -41,13 +41,18 @@ helper** in the card editor. Without one, each screen keeps its own live cue.
 
 ### Showtime FX
 
-One big button for a special effect: fog, flame jets, bubbles, snow or confetti. It works with any switch,
+One big button for a special effect: fog, flame jets, bubbles, snow, confetti or lasers. It works with any switch,
 button or script. Tap runs it for a set time with a countdown ring, hold keeps it going while you press.
 For safety it can ask you to arm it first, stop after a maximum run time, wait a cooldown before the next
 run, and wait for a ready sensor, such as a fog machine that has heated up.
 
 The screen that starts a run stops it. If that screen closes, any other screen showing the card stops it
 at the maximum run time. Keep the maximum on for machines that must not run unattended.
+
+For machines that should stay on, such as a snow machine, lasers or a bubble tube, set **How it starts** to
+**On and off**. The button becomes a big rocker switch: ON lights up and plays the effect, and the line under it
+says since when. Off, the card goes plain. **Switch off by itself** turns it off after a set time, from 30 min
+to a day, as long as a screen with the card is open.
 
 ### Showtime Media
 

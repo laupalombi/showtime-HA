@@ -6,12 +6,15 @@ import { MDI_CLOSE, MDI_STAR, MDI_STAR_OUTLINE } from "../shared/icons";
 import type { ThemeMode } from "../shared/theme";
 import {
   ARM_SECONDS,
+  DEFAULT_AUTO_OFF,
   DEFAULT_MAX,
   defaultRunTime,
   FX_DOMAINS,
   type FxConfig,
   glowOf,
   GLOWS,
+  hours,
+  isMomentary,
   maxRunTime,
   runTimes,
   seconds,
@@ -26,7 +29,12 @@ const MODE_HELP: Record<StartMode, string> = {
   tap_hold: "Tap runs it for the run time. Hold keeps it going while you press, up to the maximum.",
   tap: "Tap starts it, tap again stops it. The maximum run time stops it if nobody does.",
   hold: "It runs while you press, up to the maximum.",
+  switch: "On and off shows a switch instead of the button. It stays on until someone switches it off, with no timer.",
 };
+
+/** "Switch off by itself" steps: 30 min, up to a day. */
+const HALF_HOUR = 1800;
+const DAY = 86400;
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)));
 
@@ -43,12 +51,15 @@ export class ShowtimeFxEditor extends ShowtimeEditorBase<FxConfig> {
     const config = this._config;
     const small = config.size === "small";
     const mode = config.start_mode ?? "tap_hold";
+    const toggles = !config.entity || !isMomentary(config.entity);
     return html`
       ${this._renderEntity(
         "Leave it empty to show the device name.",
         "Device",
         FX_DOMAINS,
-        "Any switch, button or script works. The card turns it on, then off again.",
+        mode === "switch"
+          ? "Any switch or light works. The card turns it on and leaves it on."
+          : "Any switch, button or script works. The card turns it on, then off again.",
       )}
       ${this._renderSegmented<ThemeMode>(
         "Theme",
@@ -78,12 +89,17 @@ export class ShowtimeFxEditor extends ShowtimeEditorBase<FxConfig> {
           ["tap_hold", "Tap and hold"],
           ["tap", "Tap only"],
           ["hold", "Hold only"],
+          ...(toggles || mode === "switch" ? ([["switch", "On and off"]] as [StartMode, string][]) : []),
         ],
-        (start_mode) => this._update({ start_mode: start_mode === "tap_hold" ? undefined : start_mode }),
-        MODE_HELP[mode],
+        (start_mode) =>
+          this._update({
+            start_mode: start_mode === "tap_hold" ? undefined : start_mode,
+            ...(start_mode === "switch" ? {} : { auto_off: undefined }),
+          }),
+        toggles ? MODE_HELP[mode] : `${MODE_HELP[mode]} Buttons can't stay on, so On and off isn't offered.`,
       )}
       ${mode !== "tap_hold" ? nothing : small ? this._renderRunTime() : this._renderRunTimes()}
-      ${this._renderSafety()} ${this._renderReadySensor()}
+      ${mode === "switch" ? this._renderSwitchSafety() : this._renderSafety()} ${this._renderReadySensor()}
     `;
   }
 
@@ -202,13 +218,21 @@ export class ShowtimeFxEditor extends ShowtimeEditorBase<FxConfig> {
 
   /* Safety */
 
-  private _renderStepper(label: string, value: number, step: number, set: (v: number) => void, min = 1): TemplateResult {
+  private _renderStepper(
+    label: string,
+    value: number,
+    step: number,
+    set: (v: number) => void,
+    min = 1,
+    max = LIMIT,
+    format: (v: number) => string = seconds,
+  ): TemplateResult {
     return html`
       <span class="step-label">${label}</span>
       <div class="stepper" role="group" aria-label=${label}>
         <button aria-label="Less" ?disabled=${value <= min} @click=${() => set(Math.max(min, value - step))}>−</button>
-        <span aria-live="polite">${seconds(value)}</span>
-        <button aria-label="More" ?disabled=${value >= LIMIT} @click=${() => set(value + step)}>+</button>
+        <span aria-live="polite">${format(value)}</span>
+        <button aria-label="More" ?disabled=${value >= max} @click=${() => set(Math.min(max, value + step))}>+</button>
       </div>
     `;
   }
@@ -268,6 +292,28 @@ export class ShowtimeFxEditor extends ShowtimeEditorBase<FxConfig> {
     `;
   }
 
+  /** On and off has no run time: the one safety is switching off by itself. */
+  private _renderSwitchSafety(): TemplateResult {
+    const after = this._config!.auto_off ?? 0;
+    return html`
+      <section>
+        <h2>Safety</h2>
+        <div class="list">
+          ${this._renderSafetyRow(
+            "Switch off by itself",
+            "For machines that should not run all night",
+            after > 0,
+            (on) => this._update({ auto_off: on ? DEFAULT_AUTO_OFF : undefined }),
+            this._renderStepper("After", after || DEFAULT_AUTO_OFF, HALF_HOUR, (v) => this._update({ auto_off: v }), HALF_HOUR, DAY, hours),
+          )}
+        </div>
+        ${after
+          ? html`<p class="help">Any open screen with this card switches it off. With no screen open, it stays on.</p>`
+          : nothing}
+      </section>
+    `;
+  }
+
   /* Ready sensor */
 
   private _renderReadySensor(): TemplateResult {
@@ -306,7 +352,7 @@ export class ShowtimeFxEditor extends ShowtimeEditorBase<FxConfig> {
   static styles = [
     ShowtimeEditorBase.editorStyles,
     css`
-      .swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+      .swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
       .swatches button {
         height: 40px; border-radius: 14px; border: 0; padding: 0; box-shadow: inset 0 0 0 1px var(--ed-line);
       }
@@ -345,7 +391,7 @@ export class ShowtimeFxEditor extends ShowtimeEditorBase<FxConfig> {
         background: transparent; font-size: 20px; line-height: 1;
       }
       .stepper button:disabled { opacity: 0.35; cursor: default; }
-      .stepper span { width: 56px; text-align: center; font-size: 14px; font-weight: 700; }
+      .stepper span { min-width: 56px; padding: 0 4px; white-space: nowrap; text-align: center; font-size: 14px; font-weight: 700; }
       .warn { color: var(--warning-color, #b45309); }
       .row .line { gap: 12px; }
     `,
